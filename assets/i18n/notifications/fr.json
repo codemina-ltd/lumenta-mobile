@@ -46,14 +46,22 @@
       "eventCol": "Événement",
       "saved": "Préférences enregistrées",
       "saveError": "Impossible d'enregistrer les préférences",
-      "fcmTooltip": "Disponible dans l'application mobile Lumenta",
+      "fcmTooltip": "Notifications push vers l'application mobile Lumenta. Activées par défaut — désactivez pour couper le push de cet événement.",
       "noChannelHint": "Les notifications in-app sont toujours actives. Ajoutez un canal WhatsApp, SMS ou Slack ci-dessous pour les recevoir ailleurs.",
+      "tenantRestrictedHint": "Certains canaux ou événements ont été désactivés par l'administrateur de votre espace de travail et sont masqués ici.",
       "channel": {
         "in_app": "In-app",
         "whatsapp": "WhatsApp",
         "sms": "SMS",
         "slack": "Slack",
         "fcm": "Push"
+      },
+      "bulk": {
+        "allEvents": "Tous les événements",
+        "channelAll": "Tout {{channel}}",
+        "section": "Toute la section",
+        "sectionTooltip": "Activer ou désactiver tous les événements de cette section (l'in-app reste activé)",
+        "mixed": "Certains événements sont activés et d'autres non — basculez pour tous les régler"
       }
     },
     "channels": {
@@ -162,7 +170,11 @@
     },
     "quality_degraded": {
       "title": "Qualité de l'expéditeur dégradée",
-      "body": "La note de qualité de l'un de vos expéditeurs a baissé. Vérifiez son état dans les paramètres des expéditeurs."
+      "body": "La note de qualité de {{senderName}} est passée à {{rating}}. Suspendez le marketing depuis ce numéro jusqu'à son rétablissement et vérifiez son état sur la page Canaux."
+    },
+    "spam_rate_limit": {
+      "title": "Expéditeur bridé par Meta",
+      "body": "{{count}} envois depuis {{senderName}} ont échoué avec « {{errorTitle}} » (Meta {{code}}) dans la dernière heure. Arrêtez les campagnes sur ce numéro jusqu'au rétablissement de sa qualité — renvoyer aggraverait la situation."
     }
   },
   "campaign": {
@@ -181,6 +193,10 @@
     "scheduled_reminder": {
       "title": "La campagne démarre bientôt",
       "body": "Une campagne planifiée s'exécute dans environ une heure — annulez-la maintenant si nécessaire."
+    },
+    "paused_rate_limit": {
+      "title": "Campagne en pause — limite de débit WhatsApp",
+      "body": "Lumenta a mis {{campaignName}} en pause après {{streak}} erreurs consécutives « {{errorTitle}} » de Meta. {{pending}} destinataires sur {{total}} n'ont pas été envoyés. Vérifiez l'état de l'expéditeur avant de reprendre."
     }
   },
   "export": {
@@ -224,6 +240,10 @@
       "title": "Appareil push retiré",
       "body": "Votre appareil mobile « {{deviceLabel}} » a été déconnecté des notifications push par {{actorName}}."
     },
+    "quiet_hours_changed": {
+      "title": "Vos heures calmes ont été mises à jour",
+      "body": "{{actorName}} a modifié vos heures calmes de notification : {{summary}}."
+    },
     "added_to_workspace": {
       "title": "Ajouté à un espace de travail",
       "body": "{{actorName}} vous a ajouté à l'espace de travail « {{workspaceName}} » en tant que {{role}}."
@@ -237,6 +257,18 @@
     "expiring_soon": {
       "title": "Clé API bientôt expirée",
       "body": "La clé API « {{keyName}} » expire dans {{daysRemaining}} jours. Renouvelez-la pour éviter une interruption."
+    },
+    "updated": {
+      "title": "Clé API mise à jour",
+      "body": "La clé API « {{keyName}} » a été mise à jour. Autorisations ajoutées : {{scopesAdded}}. Autorisations retirées : {{scopesRemoved}}."
+    },
+    "rotated": {
+      "title": "Clé API renouvelée",
+      "body": "La clé API « {{keyName}} » a été renouvelée. L’ancien secret reste valide pendant {{graceHours}} heures."
+    },
+    "revoked": {
+      "title": "Clé API révoquée",
+      "body": "La clé API « {{keyName}} » a été révoquée ({{reason}}). Les intégrations qui l’utilisent cesseront de fonctionner."
     }
   },
   "billing": {
@@ -267,10 +299,34 @@
       "body": "{{clientName}} : {{preview}}"
     }
   },
+  "ownership_transfer": {
+    "requested": {
+      "title": "Transfert de prospect demandé",
+      "body": "{{requesterName}} a demandé le transfert de {{clientName}} ({{reason}}). Examinez et approuvez ou refusez."
+    },
+    "decided": {
+      "title": "Votre transfert de prospect a été {{decision}}",
+      "body": "Votre demande de transfert de {{clientName}} a été traitée par {{deciderName}} ({{decision}})."
+    }
+  },
+  "crm": {
+    "lead_sla_breached": {
+      "title": "SLA dépassé : {{clientName}}",
+      "body": "{{clientName}} est dans « {{leadStatusLabel}} » au-delà de son SLA de {{slaLabel}}. Passez à l'action suivante pour faire avancer l'affaire."
+    }
+  },
   "inbox": {
     "assigned_to_you": {
       "title": "Conversation qui vous est assignée",
       "body": "La conversation avec {{clientName}} vous a été assignée."
+    },
+    "lead_auto_assigned": {
+      "title": "Un prospect vous a été attribué",
+      "body": "{{clientName}} est passé à « {{leadStatusLabel}} » et vous a été automatiquement attribué."
+    },
+    "member_cart_assigned": {
+      "title": "Nouveaux clients qui vous sont attribués",
+      "body": "{{managerName}} vous a attribué {{count}} client(s) dans le segment « {{segmentName}} »."
     },
     "mention": {
       "title": "{{authorName}} vous a mentionné",
@@ -287,14 +343,6 @@
     "note_reaction": {
       "title": "{{actorName}} a réagi {{emoji}} à votre note",
       "body": "{{actorName}} a réagi {{emoji}} à votre note interne sur la conversation avec {{clientName}}."
-    },
-    "lead_auto_assigned": {
-      "title": "Un prospect vous a été attribué",
-      "body": "{{clientName}} est passé à « {{leadStatusLabel}} » et vous a été automatiquement attribué."
-    },
-    "member_cart_assigned": {
-      "title": "Nouveaux clients qui vous sont attribués",
-      "body": "{{managerName}} vous a attribué {{count}} client(s) dans le segment « {{segmentName}} »."
     },
     "urgent_followup": {
       "title": "Suivi urgent requis",
@@ -377,6 +425,10 @@
     "kb_ingest_failed": {
       "title": "Échec du traitement d'une source de connaissances",
       "body": "La source de connaissances Lume « {{name}} » n'a pas pu être traitée. Ouvrez la base de connaissances pour la vérifier."
+    },
+    "conversation_assigned": {
+      "title": "{{assistantName}} vous a confié une conversation",
+      "body": "{{assistantName}} vous a attribué la conversation avec {{clientName}} : {{reason}}"
     }
   },
   "credit": {
@@ -427,6 +479,12 @@
       "body": "Un message n'a pas pu être envoyé car votre compte est suspendu pour violation des règles de conformité."
     }
   },
+  "order": {
+    "received": {
+      "title": "Nouvelle commande de {{clientName}}",
+      "body": "{{itemCount}} article(s), total {{total}}."
+    }
+  },
   "scheduled_message": {
     "sent": {
       "title": "Message programmé envoyé",
@@ -463,28 +521,6 @@
       "body": "Vous êtes maintenant parrain {{level}}."
     }
   },
-  "order": {
-    "received": {
-      "title": "Nouvelle commande de {{clientName}}",
-      "body": "{{itemCount}} article(s), total {{total}}."
-    }
-  },
-  "crm": {
-    "lead_sla_breached": {
-      "title": "SLA dépassé : {{clientName}}",
-      "body": "{{clientName}} est dans « {{leadStatusLabel}} » au-delà de son SLA de {{slaLabel}}. Passez à l'action suivante pour faire avancer l'affaire."
-    }
-  },
-  "ownership_transfer": {
-    "requested": {
-      "title": "Transfert de prospect demandé",
-      "body": "{{requesterName}} a demandé le transfert de {{clientName}} ({{reason}}). Examinez et approuvez ou refusez."
-    },
-    "decided": {
-      "title": "Votre transfert de prospect a été {{decision}}",
-      "body": "Votre demande de transfert de {{clientName}} a été traitée par {{deciderName}} ({{decision}})."
-    }
-  },
   "sales_queue": {
     "lead_assigned": {
       "title": "Nouveaux leads dans votre file",
@@ -496,7 +532,51 @@
     },
     "lease_breached": {
       "title": "SLA de file manqué : {{clientName}}",
-      "body": "La fenêtre de première action pour {{clientName}} a expiré sans action enregistrée."
+      "body": "La fenêtre de première action pour {{clientName}} a expiré sans activité enregistrée ni action dans la file (terminer ou passer)."
     }
+  },
+  "client_access": {
+    "requested": {
+      "title": "Demande d'accès client",
+      "body": "{{requesterName}} a demandé l'accès à {{clientName}}. Examinez la demande dans les paramètres de l'espace de travail."
+    },
+    "decided": {
+      "title": "Accès client : {{decision}}",
+      "body": "Votre demande d'accès à {{clientName}} a été {{decision}}."
+    }
+  },
+  "business_data": {
+    "sync_held": {
+      "title": "La synchronisation de la feuille attend votre accord",
+      "body": "La synchronisation de « {{source}} » fermerait {{closing}} enregistrement(s) — vérifiez et approuvez-la."
+    },
+    "sync_failed": {
+      "title": "Échec de la synchronisation de la feuille",
+      "body": "Impossible de synchroniser « {{source}} » : {{reason}}. Vos données n’ont pas été modifiées."
+    },
+    "stale": {
+      "title": "Données métier obsolètes",
+      "body": "« {{collection}} » n’a pas été mis à jour depuis {{days}} jours — Lume considérera ses chiffres comme non confirmés."
+    },
+    "opening_filled": {
+      "title": "Demande pourvue",
+      "body": "Les {{demand}} place(s) de « {{title}} » sont désormais pourvues."
+    }
+  },
+  "channel": {
+    "needs_attention": {
+      "title": "{{channelName}} nécessite votre attention",
+      "body": "{{channelName}} ne fonctionne plus et ne peut ni envoyer ni recevoir de messages tant que le problème n’est pas résolu. Ouvrez la page Canaux pour savoir quoi faire."
+    }
+  },
+  "supervisor": {
+    "update": {
+      "title": "{{title}}",
+      "body": "{{body}}"
+    }
+  },
+  "_test": {
+    "title": "Notification de test",
+    "body": "Ceci est une notification de test de Lumenta — votre canal fonctionne."
   }
 }

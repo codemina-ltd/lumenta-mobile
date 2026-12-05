@@ -46,14 +46,22 @@
       "eventCol": "Event",
       "saved": "Preferences saved",
       "saveError": "Couldn't save preferences",
-      "fcmTooltip": "Available in the Lumenta mobile app",
+      "fcmTooltip": "Push notifications to the Lumenta mobile app. On by default — turn off to silence push for this event.",
       "noChannelHint": "In-app notifications are always on. Add a WhatsApp, SMS, or Slack channel below to receive on those.",
+      "tenantRestrictedHint": "Some channels or events have been disabled by your workspace administrator and are hidden here.",
       "channel": {
         "in_app": "In-app",
         "whatsapp": "WhatsApp",
         "sms": "SMS",
         "slack": "Slack",
         "fcm": "Push"
+      },
+      "bulk": {
+        "allEvents": "All events",
+        "channelAll": "All {{channel}}",
+        "section": "All in section",
+        "sectionTooltip": "Turn every event in this section on or off (in-app stays on)",
+        "mixed": "Some events are on and some are off — toggle to set them all"
       }
     },
     "channels": {
@@ -162,7 +170,11 @@
     },
     "quality_degraded": {
       "title": "Sender quality degraded",
-      "body": "The quality rating of one of your senders dropped. Review its health in your sender settings."
+      "body": "The quality rating of {{senderName}} dropped to {{rating}}. Pause marketing from this number until it recovers and review its health on the Channels page."
+    },
+    "spam_rate_limit": {
+      "title": "Sender rate-limited by Meta",
+      "body": "{{count}} sends from {{senderName}} failed with \"{{errorTitle}}\" (Meta {{code}}) in the last hour. Stop campaigns on this number until its quality recovers — resending will make it worse."
     }
   },
   "campaign": {
@@ -181,6 +193,10 @@
     "scheduled_reminder": {
       "title": "Campaign starts soon",
       "body": "A scheduled campaign runs in about an hour — cancel it now if you need to."
+    },
+    "paused_rate_limit": {
+      "title": "Campaign paused — WhatsApp rate limit",
+      "body": "Lumenta paused {{campaignName}} after {{streak}} consecutive \"{{errorTitle}}\" errors from Meta. {{pending}} of {{total}} recipients were not sent. Check the sender's health before resuming."
     }
   },
   "export": {
@@ -224,6 +240,10 @@
       "title": "Mobile push device removed",
       "body": "Your mobile device \"{{deviceLabel}}\" was signed out of push notifications by {{actorName}}."
     },
+    "quiet_hours_changed": {
+      "title": "Your quiet hours were updated",
+      "body": "{{actorName}} changed your notification quiet hours to {{summary}}."
+    },
     "added_to_workspace": {
       "title": "Added to a workspace",
       "body": "{{actorName}} added you to the workspace \"{{workspaceName}}\" as {{role}}."
@@ -237,6 +257,18 @@
     "expiring_soon": {
       "title": "API key expiring",
       "body": "API key \"{{keyName}}\" expires in {{daysRemaining}} days. Rotate it to avoid downtime."
+    },
+    "updated": {
+      "title": "API key updated",
+      "body": "API key \"{{keyName}}\" was updated. Scopes added: {{scopesAdded}}. Scopes removed: {{scopesRemoved}}."
+    },
+    "rotated": {
+      "title": "API key rotated",
+      "body": "API key \"{{keyName}}\" was rotated. The previous secret keeps working for {{graceHours}} hours."
+    },
+    "revoked": {
+      "title": "API key revoked",
+      "body": "API key \"{{keyName}}\" was revoked ({{reason}}). Integrations using it will stop working."
     }
   },
   "billing": {
@@ -267,10 +299,34 @@
       "body": "{{clientName}}: {{preview}}"
     }
   },
+  "ownership_transfer": {
+    "requested": {
+      "title": "Lead transfer requested",
+      "body": "{{requesterName}} asked to transfer {{clientName}} ({{reason}}). Review and approve or reject."
+    },
+    "decided": {
+      "title": "Your lead transfer was {{decision}}",
+      "body": "Your request to transfer {{clientName}} was {{decision}} by {{deciderName}}."
+    }
+  },
+  "crm": {
+    "lead_sla_breached": {
+      "title": "SLA missed: {{clientName}}",
+      "body": "{{clientName}} has been in \"{{leadStatusLabel}}\" past its {{slaLabel}} SLA. Take the next action to keep the deal moving."
+    }
+  },
   "inbox": {
     "assigned_to_you": {
       "title": "Conversation assigned to you",
       "body": "The conversation with {{clientName}} was assigned to you."
+    },
+    "lead_auto_assigned": {
+      "title": "A lead was assigned to you",
+      "body": "{{clientName}} moved to \"{{leadStatusLabel}}\" and was automatically assigned to you."
+    },
+    "member_cart_assigned": {
+      "title": "New clients assigned to you",
+      "body": "{{managerName}} assigned you {{count}} client(s) in the segment \"{{segmentName}}\"."
     },
     "mention": {
       "title": "{{authorName}} mentioned you",
@@ -287,14 +343,6 @@
     "note_reaction": {
       "title": "{{actorName}} reacted {{emoji}} to your note",
       "body": "{{actorName}} reacted {{emoji}} to your internal note on the conversation with {{clientName}}."
-    },
-    "lead_auto_assigned": {
-      "title": "A lead was assigned to you",
-      "body": "{{clientName}} moved to \"{{leadStatusLabel}}\" and was automatically assigned to you."
-    },
-    "member_cart_assigned": {
-      "title": "New clients assigned to you",
-      "body": "{{managerName}} assigned you {{count}} client(s) in the segment \"{{segmentName}}\"."
     },
     "urgent_followup": {
       "title": "Urgent follow-up needed",
@@ -377,6 +425,10 @@
     "kb_ingest_failed": {
       "title": "Knowledge source failed to process",
       "body": "The Lume knowledge source \"{{name}}\" could not be processed. Open the knowledge base to review it."
+    },
+    "conversation_assigned": {
+      "title": "{{assistantName}} handed you a conversation",
+      "body": "{{assistantName}} assigned the conversation with {{clientName}} to you: {{reason}}"
     }
   },
   "credit": {
@@ -427,6 +479,12 @@
       "body": "A message could not be sent because your account is suspended for a compliance violation."
     }
   },
+  "order": {
+    "received": {
+      "title": "New order from {{clientName}}",
+      "body": "{{itemCount}} item(s), total {{total}}."
+    }
+  },
   "scheduled_message": {
     "sent": {
       "title": "Scheduled message sent",
@@ -463,28 +521,6 @@
       "body": "You are now a {{level}} referrer."
     }
   },
-  "order": {
-    "received": {
-      "title": "New order from {{clientName}}",
-      "body": "{{itemCount}} item(s), total {{total}}."
-    }
-  },
-  "crm": {
-    "lead_sla_breached": {
-      "title": "SLA missed: {{clientName}}",
-      "body": "{{clientName}} has been in \"{{leadStatusLabel}}\" past its {{slaLabel}} SLA. Take the next action to keep the deal moving."
-    }
-  },
-  "ownership_transfer": {
-    "requested": {
-      "title": "Lead transfer requested",
-      "body": "{{requesterName}} asked to transfer {{clientName}} ({{reason}}). Review and approve or reject."
-    },
-    "decided": {
-      "title": "Your lead transfer was {{decision}}",
-      "body": "Your request to transfer {{clientName}} was {{decision}} by {{deciderName}}."
-    }
-  },
   "sales_queue": {
     "lead_assigned": {
       "title": "New leads in your queue",
@@ -496,7 +532,51 @@
     },
     "lease_breached": {
       "title": "Queue SLA missed: {{clientName}}",
-      "body": "The first-action window for {{clientName}} expired without any logged action."
+      "body": "The first-action window for {{clientName}} expired with no activity logged and no queue action (complete or skip) taken."
     }
+  },
+  "client_access": {
+    "requested": {
+      "title": "Client access requested",
+      "body": "{{requesterName}} asked for access to {{clientName}}. Review the request in Workspace settings."
+    },
+    "decided": {
+      "title": "Client access {{decision}}",
+      "body": "Your request to access {{clientName}} was {{decision}}."
+    }
+  },
+  "business_data": {
+    "sync_held": {
+      "title": "Sheet sync needs your approval",
+      "body": "The sync of \"{{source}}\" would close {{closing}} record(s) — review and approve it."
+    },
+    "sync_failed": {
+      "title": "Sheet sync failed",
+      "body": "Could not sync \"{{source}}\": {{reason}}. Your data was not changed."
+    },
+    "stale": {
+      "title": "Business data is out of date",
+      "body": "\"{{collection}}\" has not been updated for {{days}} days — Lume will treat its figures as unconfirmed."
+    },
+    "opening_filled": {
+      "title": "Request filled",
+      "body": "All {{demand}} slot(s) of \"{{title}}\" are now filled."
+    }
+  },
+  "channel": {
+    "needs_attention": {
+      "title": "{{channelName}} needs attention",
+      "body": "{{channelName}} has stopped working and cannot send or receive messages until it is fixed. Open the Channels page to see what to do."
+    }
+  },
+  "supervisor": {
+    "update": {
+      "title": "{{title}}",
+      "body": "{{body}}"
+    }
+  },
+  "_test": {
+    "title": "Test notification",
+    "body": "This is a test notification from Lumenta — your channel is working."
   }
 }

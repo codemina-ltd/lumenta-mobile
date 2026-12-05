@@ -46,14 +46,22 @@
       "eventCol": "الحدث",
       "saved": "تم حفظ التفضيلات",
       "saveError": "تعذّر حفظ التفضيلات",
-      "fcmTooltip": "متاح في تطبيق Lumenta للهاتف",
+      "fcmTooltip": "إشعارات فورية إلى تطبيق Lumenta للهاتف. مُفعّلة افتراضيًا — أوقفها لكتم الإشعار الفوري لهذا الحدث.",
       "noChannelHint": "الإشعارات داخل التطبيق مفعّلة دائمًا. أضف قناة واتساب أو رسائل قصيرة أو سلاك بالأسفل لاستقبالها هناك.",
+      "tenantRestrictedHint": "بعض القنوات أو الأحداث عطّلها مسؤول مساحة العمل لديك وهي مخفية هنا.",
       "channel": {
         "in_app": "داخل التطبيق",
         "whatsapp": "واتساب",
         "sms": "رسائل قصيرة",
         "slack": "سلاك",
         "fcm": "إشعار فوري"
+      },
+      "bulk": {
+        "allEvents": "جميع الأحداث",
+        "channelAll": "كل {{channel}}",
+        "section": "الكل في هذا القسم",
+        "sectionTooltip": "تشغيل أو إيقاف كل أحداث هذا القسم (تبقى الإشعارات داخل التطبيق مفعّلة)",
+        "mixed": "بعض الأحداث مفعّلة وبعضها متوقف — بدّل لضبطها جميعًا"
       }
     },
     "channels": {
@@ -162,7 +170,11 @@
     },
     "quality_degraded": {
       "title": "تراجعت جودة المُرسِل",
-      "body": "انخفض تقييم جودة أحد المُرسِلين لديك. راجع حالته من إعدادات المُرسِلين."
+      "body": "انخفض تقييم جودة {{senderName}} إلى {{rating}}. أوقف التسويق من هذا الرقم حتى يتعافى وراجع صحته في صفحة القنوات."
+    },
+    "spam_rate_limit": {
+      "title": "رقم مُرسل مقيّد من Meta",
+      "body": "فشل {{count}} إرسالًا من {{senderName}} بخطأ \"{{errorTitle}}\" (Meta {{code}}) خلال الساعة الماضية. أوقف الحملات على هذا الرقم حتى تتعافى جودته — إعادة الإرسال ستزيد الأمر سوءًا."
     }
   },
   "campaign": {
@@ -181,6 +193,10 @@
     "scheduled_reminder": {
       "title": "ستبدأ الحملة قريبًا",
       "body": "ستعمل حملة مجدولة خلال ساعة تقريبًا — ألغِها الآن إذا لزم الأمر."
+    },
+    "paused_rate_limit": {
+      "title": "أُوقفت الحملة مؤقتًا — حد معدل واتساب",
+      "body": "أوقفت Lumenta {{campaignName}} مؤقتًا بعد {{streak}} خطأ متتاليًا \"{{errorTitle}}\" من Meta. لم يُرسل إلى {{pending}} من أصل {{total}} مستلم. تحقق من صحة الرقم المُرسل قبل الاستئناف."
     }
   },
   "export": {
@@ -199,12 +215,12 @@
       "body": "تم نشر تدفّقك \"{{flowName}}\" وأصبح فعّالًا."
     },
     "response_received": {
-      "title": "رد جديد على Flow",
-      "body": "أرسل {{clientName}} نموذج Flow."
+      "title": "رد جديد على تدفق واتساب",
+      "body": "أرسل {{clientName}} ردًا على نموذج التدفق."
     },
     "endpoint_unhealthy": {
-      "title": "نقطة نهاية الـ Flow غير سليمة",
-      "body": "تجاوز المقياس {{metric}} للـ Flow «{{flowName}}» الحد ({{value}} مقابل {{threshold}})."
+      "title": "نقطة نهاية التدفق غير سليمة",
+      "body": "تجاوز المقياس {{metric}} للتدفق «{{flowName}}» الحد ({{value}} مقابل {{threshold}})."
     }
   },
   "team": {
@@ -224,6 +240,10 @@
       "title": "تمت إزالة جهاز الإشعارات",
       "body": "قام {{actorName}} بإلغاء إشعارات الدفع لجهازك \"{{deviceLabel}}\"."
     },
+    "quiet_hours_changed": {
+      "title": "تم تحديث ساعات الهدوء الخاصة بك",
+      "body": "قام {{actorName}} بتغيير ساعات الهدوء لإشعاراتك إلى {{summary}}."
+    },
     "added_to_workspace": {
       "title": "تمت إضافتك إلى مساحة عمل",
       "body": "أضافك {{actorName}} إلى مساحة العمل \"{{workspaceName}}\" بصفة {{role}}."
@@ -237,6 +257,18 @@
     "expiring_soon": {
       "title": "مفتاح API على وشك الانتهاء",
       "body": "ينتهي مفتاح API \"{{keyName}}\" خلال {{daysRemaining}} أيام. جدّده لتفادي التوقّف."
+    },
+    "updated": {
+      "title": "تم تحديث مفتاح API",
+      "body": "تم تحديث مفتاح API \"{{keyName}}\". الصلاحيات المضافة: {{scopesAdded}}. الصلاحيات المحذوفة: {{scopesRemoved}}."
+    },
+    "rotated": {
+      "title": "تم تدوير مفتاح API",
+      "body": "تم تدوير مفتاح API \"{{keyName}}\". يظل المفتاح السري السابق صالحًا لمدة {{graceHours}} ساعة."
+    },
+    "revoked": {
+      "title": "تم إلغاء مفتاح API",
+      "body": "تم إلغاء مفتاح API \"{{keyName}}\" ({{reason}}). ستتوقف عمليات التكامل التي تستخدمه عن العمل."
     }
   },
   "billing": {
@@ -267,10 +299,34 @@
       "body": "{{clientName}}: {{preview}}"
     }
   },
+  "ownership_transfer": {
+    "requested": {
+      "title": "طلب نقل عميل محتمل",
+      "body": "طلب {{requesterName}} نقل {{clientName}} ({{reason}}). راجع الطلب ووافق عليه أو ارفضه."
+    },
+    "decided": {
+      "title": "تم {{decision}} طلب نقل العميل الخاص بك",
+      "body": "تمت معالجة طلبك لنقل {{clientName}} بواسطة {{deciderName}} ({{decision}})."
+    }
+  },
+  "crm": {
+    "lead_sla_breached": {
+      "title": "تجاوز مهلة الاستجابة: {{clientName}}",
+      "body": "ظل {{clientName}} في \"{{leadStatusLabel}}\" بعد تجاوز مهلة {{slaLabel}}. اتخذ الإجراء التالي للحفاظ على تقدم الصفقة."
+    }
+  },
   "inbox": {
     "assigned_to_you": {
       "title": "أُسندت إليك محادثة",
       "body": "أُسندت إليك المحادثة مع {{clientName}}."
+    },
+    "lead_auto_assigned": {
+      "title": "أُسند إليك عميل محتمل",
+      "body": "انتقل {{clientName}} إلى \"{{leadStatusLabel}}\" وأُسند إليك تلقائيًا."
+    },
+    "member_cart_assigned": {
+      "title": "عملاء جدد تم إسنادهم إليك",
+      "body": "أسند إليك {{managerName}} {{count}} عميل/عملاء في الشريحة \"{{segmentName}}\"."
     },
     "mention": {
       "title": "أشار إليك {{authorName}}",
@@ -287,14 +343,6 @@
     "note_reaction": {
       "title": "تفاعل {{actorName}} بـ {{emoji}} مع ملاحظتك",
       "body": "تفاعل {{actorName}} بـ {{emoji}} مع ملاحظتك الداخلية على المحادثة مع {{clientName}}."
-    },
-    "lead_auto_assigned": {
-      "title": "أُسند إليك عميل محتمل",
-      "body": "انتقل {{clientName}} إلى \"{{leadStatusLabel}}\" وأُسند إليك تلقائيًا."
-    },
-    "member_cart_assigned": {
-      "title": "عملاء جدد تم إسنادهم إليك",
-      "body": "أسند إليك {{managerName}} {{count}} عميل/عملاء في الشريحة \"{{segmentName}}\"."
     },
     "urgent_followup": {
       "title": "متابعة عاجلة مطلوبة",
@@ -377,6 +425,10 @@
     "kb_ingest_failed": {
       "title": "فشلت معالجة مصدر معرفة",
       "body": "تعذّرت معالجة مصدر معرفة Lume \"{{name}}\". افتح قاعدة المعرفة لمراجعته."
+    },
+    "conversation_assigned": {
+      "title": "{{assistantName}} حوّل إليك محادثة",
+      "body": "{{assistantName}} أسند إليك المحادثة مع {{clientName}}: {{reason}}"
     }
   },
   "credit": {
@@ -427,6 +479,12 @@
       "body": "تعذّر إرسال رسالة لأن حسابك معلّق بسبب مخالفة لسياسات الامتثال."
     }
   },
+  "order": {
+    "received": {
+      "title": "طلب جديد من {{clientName}}",
+      "body": "{{itemCount}} عنصر (عناصر)، الإجمالي {{total}}."
+    }
+  },
   "scheduled_message": {
     "sent": {
       "title": "تم إرسال الرسالة المجدولة",
@@ -447,7 +505,7 @@
       "body": "بدأ {{tenantName}} فترته التجريبية المجانية."
     },
     "first_payment": {
-      "title": "تحوّلت إحالتك إلى عميل مدفوع",
+      "title": "اشتركت الشركة التي أحلتها بباقة مدفوعة",
       "body": "دفع {{tenantName}} أول فاتورة له — المكافأة في الطريق."
     },
     "milestone_reached": {
@@ -463,32 +521,10 @@
       "body": "أنت الآن محيل من فئة {{level}}."
     }
   },
-  "order": {
-    "received": {
-      "title": "طلب جديد من {{clientName}}",
-      "body": "{{itemCount}} عنصر (عناصر)، الإجمالي {{total}}."
-    }
-  },
-  "crm": {
-    "lead_sla_breached": {
-      "title": "تجاوز مهلة الاستجابة: {{clientName}}",
-      "body": "ظل {{clientName}} في \"{{leadStatusLabel}}\" بعد تجاوز مهلة {{slaLabel}}. اتخذ الإجراء التالي للحفاظ على تقدم الصفقة."
-    }
-  },
-  "ownership_transfer": {
-    "requested": {
-      "title": "طلب نقل عميل محتمل",
-      "body": "طلب {{requesterName}} نقل {{clientName}} ({{reason}}). راجع الطلب ووافق عليه أو ارفضه."
-    },
-    "decided": {
-      "title": "تم {{decision}} طلب نقل العميل الخاص بك",
-      "body": "تمت معالجة طلبك لنقل {{clientName}} بواسطة {{deciderName}} ({{decision}})."
-    }
-  },
   "sales_queue": {
     "lead_assigned": {
       "title": "عملاء محتملون جدد في قائمتك",
-      "body": "تم توجيه {{count}} عميل/عملاء محتملين إلى قائمة المبيعات الخاصة بك. اسحب التالي عندما تكون جاهزًا."
+      "body": "أُضيف عملاء محتملون إلى قائمة المبيعات الخاصة بك ({{count}}). ابدأ بالعميل التالي عندما تكون جاهزًا."
     },
     "lease_approaching": {
       "title": "مطلوب إجراء خلال {{minutes}} دقيقة",
@@ -496,7 +532,51 @@
     },
     "lease_breached": {
       "title": "تجاوز مهلة القائمة: {{clientName}}",
-      "body": "انتهت مهلة الإجراء الأول للعميل {{clientName}} دون تسجيل أي إجراء."
+      "body": "انتهت مهلة الإجراء الأول للعميل {{clientName}} دون تسجيل أي نشاط أو اتخاذ إجراء في القائمة (إكمال أو تخطٍ)."
     }
+  },
+  "client_access": {
+    "requested": {
+      "title": "طلب وصول إلى عميل",
+      "body": "طلب {{requesterName}} الوصول إلى {{clientName}}. راجع الطلب في إعدادات مساحة العمل."
+    },
+    "decided": {
+      "title": "طلب الوصول إلى العميل: {{decision}}",
+      "body": "نتيجة طلبك للوصول إلى {{clientName}}: {{decision}}."
+    }
+  },
+  "business_data": {
+    "sync_held": {
+      "title": "مزامنة الجدول تحتاج موافقتك",
+      "body": "مزامنة \"{{source}}\" ستُغلق {{closing}} سجل/سجلات — راجعها ووافق عليها."
+    },
+    "sync_failed": {
+      "title": "فشلت مزامنة الجدول",
+      "body": "تعذّرت مزامنة \"{{source}}\": {{reason}}. لم يتم تغيير بياناتك."
+    },
+    "stale": {
+      "title": "بيانات العمل غير محدّثة",
+      "body": "لم يتم تحديث \"{{collection}}\" منذ {{days}} يوم — سيتعامل Lume مع أرقامها كغير مؤكدة."
+    },
+    "opening_filled": {
+      "title": "تم شغل الطلب",
+      "body": "تم شغل جميع الأماكن ({{demand}}) في \"{{title}}\"."
+    }
+  },
+  "channel": {
+    "needs_attention": {
+      "title": "{{channelName}} يحتاج إلى انتباه",
+      "body": "توقّف {{channelName}} عن العمل ولا يمكنه إرسال الرسائل أو استقبالها حتى يتم إصلاحه. افتح صفحة القنوات لمعرفة ما يجب فعله."
+    }
+  },
+  "supervisor": {
+    "update": {
+      "title": "{{title}}",
+      "body": "{{body}}"
+    }
+  },
+  "_test": {
+    "title": "إشعار تجريبي",
+    "body": "هذا إشعار تجريبي من Lumenta — قناتك تعمل بشكل صحيح."
   }
 }
