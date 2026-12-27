@@ -50,13 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.deepForest,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0E2A25), AppColors.deepForest],
-          ),
-        ),
+        color: AppColors.deepForest,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(

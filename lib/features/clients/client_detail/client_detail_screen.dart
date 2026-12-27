@@ -3,16 +3,17 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/format.dart';
 import '../../../core/i18n/arb/app_localizations.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/client.dart';
 import '../../chats/chat_providers.dart';
 import '../../shared/live_call_badge.dart';
+import '../../shared/lm.dart';
 import '../../shared/skeletons.dart';
 import '../../shared/widgets.dart';
 import 'client_calls_card.dart';
@@ -114,6 +115,16 @@ class ClientDetailScreen extends ConsumerWidget {
           ];
 
           final children = <Widget>[
+            _Hero(
+              client: client,
+              onCopyPhone: () {
+                final phone = client.phoneNumber;
+                if (phone != null) {
+                  _copy(context, phone, l10n.messageCopied);
+                }
+              },
+            ),
+            const SizedBox(height: Insets.lg),
             _PrimaryAction(clientId: clientId),
             const SizedBox(height: Insets.sm),
             const _PreviewHint(),
@@ -126,36 +137,53 @@ class ClientDetailScreen extends ConsumerWidget {
               ..add(_SectionHeader(g.title))
               ..add(const SizedBox(height: Insets.md));
             for (var i = 0; i < g.cards.length; i++) {
-              if (i > 0) children.add(const SizedBox(height: Insets.lg));
+              if (i > 0) children.add(const SizedBox(height: 14));
               children.add(g.cards[i]);
             }
           }
 
-          return CustomScrollView(
-            // A deep-linked note may live many cards below the fold; force
-            // every section to build up front so it exists to scroll/highlight
-            // instead of staying unbuilt beyond the default cache extent.
-            scrollCacheExtent: highlightNoteId != null
-                ? const ScrollCacheExtent.pixels(10000)
-                : null,
-            slivers: [
-              _HeroAppBar(
-                client: client,
-                onCopyPhone: () {
-                  final phone = client.phoneNumber;
-                  if (phone != null) {
-                    _copy(context, phone, l10n.messageCopied);
-                  }
-                },
+          // KAN-301 — per-workspace name: editable unless the API already
+          // refused (field ACL) for this session.
+          final canEditName = !ref.watch(clientNameEditForbiddenProvider);
+
+          return Column(
+            children: [
+              LmPageBar(
+                onBack: () =>
+                    context.canPop() ? context.pop() : context.go('/clients'),
+                actions: [
+                  if (canEditName)
+                    LmButton(
+                      key: const ValueKey('client-edit-name'),
+                      icon: LucideIcons.pencil,
+                      kind: LmButtonKind.ghost,
+                      tooltip: l10n.clientDetailEditName,
+                      onPressed: () =>
+                          showEditClientNameSheet(context, ref, client: client),
+                    ),
+                ],
               ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.lg,
-                  Insets.lg,
-                  Insets.lg,
-                  Insets.xxxl,
+              Expanded(
+                child: CustomScrollView(
+                  // A deep-linked note may live many cards below the fold;
+                  // force every section to build up front so it exists to
+                  // scroll/highlight instead of staying unbuilt beyond the
+                  // default cache extent.
+                  scrollCacheExtent: highlightNoteId != null
+                      ? const ScrollCacheExtent.pixels(10000)
+                      : null,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Insets.lg,
+                        0,
+                        Insets.lg,
+                        Insets.xxxl,
+                      ),
+                      sliver: SliverList.list(children: children),
+                    ),
+                  ],
                 ),
-                sliver: SliverList.list(children: children),
               ),
             ],
           );
@@ -167,23 +195,20 @@ class ClientDetailScreen extends ConsumerWidget {
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
 
-/// Collapsing brand header. Expanded: avatar, name, copyable phone, lifecycle
-/// stage and acquisition source. As it collapses the identity fades out and the
-/// contact name condenses into the pinned toolbar.
-class _HeroAppBar extends ConsumerWidget {
-  const _HeroAppBar({required this.client, required this.onCopyPhone});
+/// The person at the top of the page, as the canvas draws it: a 56pt avatar,
+/// the name, and one line saying where they stand (stage, source). The
+/// copyable number sits under it.
+class _Hero extends ConsumerWidget {
+  const _Hero({required this.client, required this.onCopyPhone});
 
   final Client client;
   final VoidCallback onCopyPhone;
 
-  static const double _expandedHeight = 236;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final topPad = MediaQuery.paddingOf(context).top;
+    final lm = context.lm;
 
-    // Lifecycle stage label (if the contact has one) for a hero pill.
     final bundle = ref
         .watch(contactProfileBundleProvider(client.id))
         .asData
@@ -201,186 +226,60 @@ class _HeroAppBar extends ConsumerWidget {
     final ctwa = ref.watch(clientCtwaProvider(client.id)).asData?.value;
     final source = (ctwa != null && ctwa.isNotEmpty) ? ctwa.first.label : null;
 
-    // KAN-301 — per-workspace name: editable unless the API already refused
-    // (field ACL) for this session.
-    final canEditName = !ref.watch(clientNameEditForbiddenProvider);
-
-    return SliverAppBar(
-      pinned: true,
-      expandedHeight: _expandedHeight,
-      backgroundColor: AppColors.deepForest,
-      foregroundColor: AppColors.onDarkHigh,
-      surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
-      elevation: 0,
-      actions: [
-        if (canEditName)
-          IconButton(
-            key: const ValueKey('client-edit-name'),
-            tooltip: l10n.clientDetailEditName,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () =>
-                showEditClientNameSheet(context, ref, client: client),
-          ),
-      ],
-      flexibleSpace: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxExtent = _expandedHeight + topPad;
-          final minExtent = kToolbarHeight + topPad;
-          final t =
-              ((maxExtent - constraints.maxHeight) / (maxExtent - minExtent))
-                  .clamp(0.0, 1.0);
-          final expandedOpacity = (1 - t * 1.5).clamp(0.0, 1.0);
-          final collapsedOpacity = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
-
-          return Container(
-            decoration: BoxDecoration(gradient: context.brand.brand),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Collapsed toolbar title — the contact name beside the back
-                // button once the hero has scrolled away.
-                Positioned(
-                  top: topPad,
-                  height: kToolbarHeight,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: collapsedOpacity,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: 56,
-                          end: Insets.lg,
-                        ),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            client.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.titleLarge?.copyWith(
-                              color: AppColors.onDarkHigh,
-                            ),
-                          ),
-                        ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            LmAvatar(initials: client.initials, size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    client.displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleLarge,
+                  ),
+                  // KAN-301 — the customer's own WhatsApp name, shown when
+                  // the workspace renamed them.
+                  if (client.hasDistinctWhatsAppName)
+                    Text(
+                      l10n.clientDetailWhatsAppName(client.profileName!.trim()),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: lm.textSecondary,
                       ),
                     ),
-                  ),
-                ),
-                // Expanded identity block, anchored to the bottom.
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: IgnorePointer(
-                    ignoring: expandedOpacity < 0.05,
-                    child: Opacity(
-                      opacity: expandedOpacity,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          top: topPad + kToolbarHeight * 0.4,
-                          left: Insets.lg,
-                          right: Insets.lg,
-                          bottom: Insets.lg,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                InitialsAvatar(
-                                  initials: client.initials,
-                                  radius: 30,
-                                ),
-                                const SizedBox(width: Insets.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        client.displayName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context.text.headlineSmall
-                                            ?.copyWith(
-                                              color: AppColors.onDarkHigh,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                                      // KAN-301 — the customer's own WhatsApp
-                                      // name, shown when the workspace renamed
-                                      // them.
-                                      if (client.hasDistinctWhatsAppName) ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          l10n.clientDetailWhatsAppName(
-                                            client.profileName!.trim(),
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: context.text.bodySmall
-                                              ?.copyWith(
-                                                color: AppColors.onDarkHigh
-                                                    .withValues(alpha: 0.78),
-                                              ),
-                                        ),
-                                      ],
-                                      if (client.phoneNumber != null) ...[
-                                        const SizedBox(height: 2),
-                                        _PhoneChip(
-                                          phone: client.phoneNumber!,
-                                          onCopy: onCopyPhone,
-                                        ),
-                                      ],
-                                      LiveCallBadge(
-                                        clientId: client.id,
-                                        onDark: true,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (stageLabel != null || source != null) ...[
-                              const SizedBox(height: Insets.md),
-                              Wrap(
-                                spacing: Insets.sm,
-                                runSpacing: Insets.xs,
-                                children: [
-                                  if (stageLabel != null)
-                                    _HeroPill(
-                                      icon: Icons.timeline_rounded,
-                                      label: stageLabel,
-                                    ),
-                                  if (source != null)
-                                    _HeroPill(
-                                      icon: Icons.campaign_rounded,
-                                      label: '${l10n.contactCameFrom} $source',
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                  if (client.phoneNumber != null)
+                    _PhoneChip(phone: client.phoneNumber!, onCopy: onCopyPhone),
+                  LiveCallBadge(clientId: client.id),
+                ],
+              ),
             ),
-          );
-        },
-      ),
+          ],
+        ),
+        if (stageLabel != null || source != null) ...[
+          const SizedBox(height: Insets.md),
+          Wrap(
+            spacing: Insets.sm,
+            runSpacing: Insets.xs,
+            children: [
+              if (stageLabel != null) LmTag(stageLabel, tone: LmTone.info),
+              if (source != null) LmTag('${l10n.contactCameFrom} $source'),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// Copyable phone line shown on the dark hero gradient.
+/// Copyable phone line under the name.
 class _PhoneChip extends StatelessWidget {
   const _PhoneChip({required this.phone, required this.onCopy});
   final String phone;
@@ -388,9 +287,10 @@ class _PhoneChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lm = context.lm;
     return InkWell(
       onTap: onCopy,
-      borderRadius: BorderRadius.circular(Radii.pill),
+      borderRadius: Radii.tag,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
@@ -398,55 +298,13 @@ class _PhoneChip extends StatelessWidget {
           children: [
             Text(
               '+$phone',
-              style: context.text.bodyMedium?.copyWith(
-                color: AppColors.onDarkMed,
-              ),
+              textDirection: TextDirection.ltr,
+              style: AppTheme.monoStyle.copyWith(color: lm.textSecondary),
             ),
             const SizedBox(width: 6),
-            const Icon(
-              Icons.copy_rounded,
-              size: 14,
-              color: AppColors.onDarkMed,
-            ),
+            Icon(LucideIcons.copy, size: 14, color: lm.textMuted),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Translucent light pill used for hero metadata (lifecycle, acquisition).
-class _HeroPill extends StatelessWidget {
-  const _HeroPill({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.onDarkHigh.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(Radii.pill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: AppColors.onDarkHigh),
-          const SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.labelSmall?.copyWith(
-                color: AppColors.onDarkHigh,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -472,10 +330,14 @@ class _PrimaryAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return FilledButton.icon(
+    return LmButton(
+      label: l10n.clientDetailOpenChat,
+      icon: LucideIcons.messageSquare,
+      kind: LmButtonKind.primary,
+      size: LmButtonSize.lg,
+      tile: true,
+      block: true,
       onPressed: () => _openConversation(context),
-      icon: const Icon(Icons.chat_bubble_rounded, size: 20),
-      label: Text(l10n.clientDetailOpenChat),
     );
   }
 }
@@ -677,11 +539,9 @@ class _SectionHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: Insets.xs),
       child: Text(
-        title.toUpperCase(),
-        style: context.text.labelSmall?.copyWith(
-          color: context.scheme.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+        title,
+        style: context.text.titleSmall?.copyWith(
+          color: context.lm.textSecondary,
         ),
       ),
     );
@@ -696,9 +556,11 @@ class _LoadingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: const SkeletonList(count: 4),
+    return Column(
+      children: [
+        LmPageBar(title: title, onBack: () => context.pop()),
+        const Expanded(child: SkeletonList(count: 4)),
+      ],
     );
   }
 }
@@ -715,9 +577,13 @@ class _ErrorScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ErrorRetry(message: message, onRetry: onRetry),
+    return Column(
+      children: [
+        LmPageBar(title: title, onBack: () => context.pop()),
+        Expanded(
+          child: ErrorRetry(message: message, onRetry: onRetry),
+        ),
+      ],
     );
   }
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/i18n/arb/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
+import 'lm.dart';
 
 /// Circular avatar showing initials over a soft brand-tinted disc. The tint is
 /// derived deterministically from the initials so a given contact always keeps
@@ -14,49 +16,30 @@ class InitialsAvatar extends StatelessWidget {
   final String initials;
   final double radius;
 
-  static const _palette = [
-    AppColors.signal,
-    AppColors.lilac,
-    AppColors.amber,
-    AppColors.ember,
-    AppColors.signalDeep,
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final color = _palette[initials.hashCode.abs() % _palette.length];
+    final lm = context.lm;
     return Container(
       width: radius * 2,
       height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha: 0.26),
-            color.withValues(alpha: 0.12),
-          ],
-        ),
+        color: lm.neutralSurface,
       ),
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: TextStyle(
-          color: Color.alphaBlend(
-            color.withValues(alpha: 0.9),
-            context.scheme.onSurface,
-          ),
-          fontWeight: FontWeight.w700,
-          fontSize: radius * 0.72,
-          letterSpacing: 0.2,
+        style: context.text.labelSmall?.copyWith(
+          color: lm.textSecondary,
+          fontWeight: FontWeight.w600,
+          fontSize: radius >= 28 ? 20 : (radius >= 20 ? 14 : 12),
+          height: 1,
         ),
       ),
     );
   }
 }
 
-/// Centered error state with an icon disc and a retry button.
 class ErrorRetry extends StatelessWidget {
   const ErrorRetry({super.key, required this.onRetry, this.message});
 
@@ -72,23 +55,20 @@ class ErrorRetry extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _IconDisc(
-              icon: Icons.cloud_off_rounded,
-              color: AppColors.ember,
-            ),
+            _IconDisc(icon: LucideIcons.cloudOff, color: AppColors.ember),
             const SizedBox(height: Insets.xl),
             Text(
               message ?? l10n.loadingError,
               textAlign: TextAlign.center,
-              style: context.text.bodyLarge?.copyWith(
+              style: context.text.bodyMedium?.copyWith(
                 color: context.scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: Insets.xl),
-            FilledButton.tonalIcon(
+            LmButton(
+              label: l10n.retry,
+              icon: LucideIcons.refreshCw,
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 20),
-              label: Text(l10n.retry),
             ),
           ],
         ),
@@ -99,12 +79,7 @@ class ErrorRetry extends StatelessWidget {
 
 /// Centered empty-state message with a friendly illustration disc.
 class EmptyState extends StatelessWidget {
-  const EmptyState({
-    super.key,
-    required this.message,
-    this.icon,
-    this.title,
-  });
+  const EmptyState({super.key, required this.message, this.icon, this.title});
 
   final String message;
   final IconData? icon;
@@ -118,10 +93,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _IconDisc(
-              icon: icon ?? Icons.inbox_rounded,
-              color: AppColors.signal,
-            ),
+            _IconDisc(icon: icon ?? LucideIcons.inbox, color: AppColors.signal),
             const SizedBox(height: Insets.xl),
             if (title != null) ...[
               Text(
@@ -154,18 +126,17 @@ class _IconDisc extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 84,
-      height: 84,
+      width: 56,
+      height: 56,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color.withValues(alpha: 0.12),
+        borderRadius: Radii.card,
+        color: context.lm.neutralSurface,
       ),
-      child: Icon(icon, size: 38, color: color),
+      child: Icon(icon, size: 24, color: context.lm.textSecondary),
     );
   }
 }
 
-/// A small pill used for status / severity labels.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
@@ -189,7 +160,7 @@ class StatusPill extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: background ?? color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(Radii.pill),
+        borderRadius: Radii.tag,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -202,7 +173,7 @@ class StatusPill extends StatelessWidget {
             label,
             style: context.text.labelSmall?.copyWith(
               color: color,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

@@ -2,15 +2,18 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/i18n/arb/app_localizations.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/user.dart';
 import '../auth/auth_controller.dart';
+import '../notifications/notifications_controller.dart';
 import '../push/push_service.dart';
+import '../shared/lm.dart';
 import '../shared/widgets.dart';
+import '../teams/teams_providers.dart';
 
 /// Initials for the signed-in user (name, else email), shared by the You tab
 /// and the nav-bar avatar.
@@ -60,29 +63,38 @@ class UserAvatar extends StatelessWidget {
 /// WhatsApp-style "You" tab: identity card, then account / workspace
 /// actions. Always usable after a degraded bootstrap (no tenant loaded) so
 /// Switch workspace / Log out stay reachable.
+/// The More tab: the signed-in member, then everything that has no tab of
+/// its own (notifications, teams, profile), then the workspace and sign-out.
 class YouScreen extends ConsumerWidget {
   const YouScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final lm = context.lm;
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
     final tenant = auth.activeTenant;
     final canSwitch = auth.tenants.length > 1;
+    final unread = ref.watch(
+      notificationsControllerProvider.select((s) => s.unreadCount),
+    );
+    final showTeams = ref.watch(teamAccessProvider).any;
     final name = (user?.name?.trim().isNotEmpty ?? false)
         ? user!.name!.trim()
         : (user?.profileName ?? user?.email ?? '');
+    final chevron = Icon(
+      Directionality.of(context) == TextDirection.rtl
+          ? LucideIcons.chevronLeft
+          : LucideIcons.chevronRight,
+      size: 16,
+      color: lm.textMuted,
+    );
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        Insets.lg,
-        Insets.sm,
-        Insets.lg,
-        Insets.xxl + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
       children: [
-        _GroupCard(
+        LmCard(
           children: [
             InkWell(
               onTap: () => context.push('/profile'),
@@ -90,8 +102,8 @@ class YouScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(Insets.lg),
                 child: Row(
                   children: [
-                    UserAvatar(user: user, radius: 32),
-                    const SizedBox(width: Insets.lg),
+                    UserAvatar(user: user, radius: 28),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,212 +112,88 @@ class YouScreen extends ConsumerWidget {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: context.text.titleLarge?.copyWith(
-                              fontSize: 20,
-                            ),
+                            style: context.text.titleMedium,
                           ),
-                          if (user?.email != null) ...[
-                            const SizedBox(height: 2),
+                          if (user?.email != null)
                             Text(
                               user!.email!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.text.bodyMedium?.copyWith(
-                                color: context.scheme.onSurfaceVariant,
+                                color: lm.textSecondary,
                               ),
                             ),
-                          ],
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: context.scheme.onSurfaceVariant,
-                    ),
+                    chevron,
                   ],
                 ),
               ),
             ),
           ],
         ),
-        _SectionLabel(l10n.youAccount),
-        _GroupCard(
+        const SizedBox(height: Insets.lg),
+        LmCard(
           children: [
-            _Row(
-              icon: Icons.person_outline_rounded,
-              title: l10n.profileTitle,
-              subtitle: l10n.youProfileSubtitle,
-              onTap: () => context.push('/profile'),
+            LmItem(
+              first: true,
+              onTap: () => context.push('/notifications'),
+              leading: const LmBadge(LucideIcons.bell),
+              title: Text(l10n.navNotifications),
+              subtitle: Text(l10n.moreNotificationsSubtitle),
+              trailing: unread > 0
+                  ? LmTag(l10n.moreUnread(unread), tone: LmTone.success)
+                  : chevron,
             ),
-            _Row(
-              icon: Icons.people_alt_outlined,
-              title: l10n.navClients,
-              subtitle: l10n.youClientsSubtitle,
-              onTap: () => context.push('/clients'),
+            if (showTeams)
+              LmItem(
+                onTap: () => context.push('/more/teams'),
+                leading: const LmBadge(LucideIcons.users),
+                title: Text(l10n.teamsTitle),
+                subtitle: Text(l10n.moreTeamsSubtitle),
+                trailing: chevron,
+              ),
+            LmItem(
+              onTap: () => context.push('/profile'),
+              leading: const LmBadge(LucideIcons.user),
+              title: Text(l10n.profileTitle),
+              subtitle: Text(l10n.youProfileSubtitle),
+              trailing: chevron,
             ),
           ],
         ),
-        _SectionLabel(l10n.youWorkspace),
-        _GroupCard(
+        const SizedBox(height: Insets.lg),
+        LmCard(
+          title: l10n.youWorkspace,
           children: [
-            _Row(
-              icon: Icons.workspaces_rounded,
-              iconColor: AppColors.signalDeep,
-              title: tenant?.name ?? l10n.youWorkspace,
-              subtitle: canSwitch ? l10n.switchTenant : null,
-              trailing: canSwitch ? null : const SizedBox.shrink(),
+            LmItem(
+              first: true,
               // Drive the picker through the auth state machine; the router
-              // redirect bounces a direct `go('/select-tenant')` back to
-              // `/chats` while the status is still `authenticated`.
+              // redirect bounces a direct `go('/select-tenant')` back to the
+              // shell while the status is still `authenticated`.
               onTap: canSwitch
                   ? () =>
                         ref.read(authControllerProvider.notifier).switchTenant()
                   : null,
+              leading: const LmBadge(LucideIcons.building2),
+              title: Text(tenant?.name ?? l10n.youWorkspace),
+              subtitle: canSwitch ? Text(l10n.switchTenant) : null,
+              trailing: canSwitch ? chevron : null,
             ),
-            _Row(
-              icon: Icons.logout_rounded,
-              iconColor: AppColors.ember,
-              titleColor: AppColors.ember,
-              title: l10n.logout,
-              trailing: const SizedBox.shrink(),
+            LmItem(
               onTap: () async {
                 // Unregister the device while the token is still valid, then
                 // clear the session.
                 await ref.read(pushServiceProvider).deregister();
                 await ref.read(authControllerProvider.notifier).logout();
               },
+              leading: const LmBadge(LucideIcons.logOut, tone: LmTone.danger),
+              title: Text(l10n.logout, style: TextStyle(color: lm.dangerText)),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Insets.xs,
-        Insets.xl,
-        Insets.xs,
-        Insets.sm,
-      ),
-      child: Text(
-        text,
-        style: context.text.titleSmall?.copyWith(
-          color: context.scheme.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.scheme.surfaceContainerLow,
-      borderRadius: Radii.card,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: Insets.lg + 36 + Insets.md,
-                color: context.scheme.outlineVariant,
-              ),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-    this.iconColor,
-    this.titleColor,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
-  final Color? iconColor;
-  final Color? titleColor;
-
-  /// Defaults to a chevron; pass `SizedBox.shrink()` to hide it.
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = context.scheme.onSurfaceVariant;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Insets.lg,
-          vertical: Insets.md,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: (iconColor ?? muted).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(Radii.sm),
-              ),
-              child: Icon(icon, size: 20, color: iconColor ?? muted),
-            ),
-            const SizedBox(width: Insets.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.titleMedium?.copyWith(
-                      color: titleColor,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(color: muted),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            trailing ?? Icon(Icons.chevron_right_rounded, color: muted),
-          ],
-        ),
-      ),
     );
   }
 }

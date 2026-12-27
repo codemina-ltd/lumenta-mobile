@@ -24,9 +24,10 @@ class _SplashScreenState extends State<SplashScreen>
     parent: _ctrl,
     curve: Curves.easeOut,
   );
-  late final Animation<double> _scale = Tween(begin: 0.86, end: 1.0).animate(
-    CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack),
-  );
+  late final Animation<double> _scale = Tween(
+    begin: 0.86,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack));
 
   @override
   void dispose() {
@@ -38,13 +39,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0E2A25), AppColors.deepForest],
-          ),
-        ),
+        color: AppColors.deepForest,
         child: Center(
           child: FadeTransition(
             opacity: _fade,
@@ -65,7 +60,9 @@ class _SplashScreenState extends State<SplashScreen>
                     height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.4,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.signal),
+                      valueColor: const AlwaysStoppedAnimation(
+                        AppColors.signal,
+                      ),
                       backgroundColor: AppColors.onDarkHigh.withValues(
                         alpha: 0.12,
                       ),

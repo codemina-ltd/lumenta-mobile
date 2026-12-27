@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2907,6 +2904,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get clientDetailNameCancel;
+
+  /// No description provided for @navToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get navToday;
+
+  /// No description provided for @navMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get navMore;
+
+  /// No description provided for @teamsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams'**
+  String get teamsTitle;
+
+  /// No description provided for @teamsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New team'**
+  String get teamsNew;
+
+  /// No description provided for @teamsBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to teams'**
+  String get teamsBack;
+
+  /// No description provided for @teamsMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 member} other{{count} members}}'**
+  String teamsMembers(int count);
+
+  /// No description provided for @teamsMembersOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 member} other{{count} members}}, {open} open'**
+  String teamsMembersOpen(int count, int open);
+
+  /// No description provided for @teamsNoMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No members yet'**
+  String get teamsNoMembers;
+
+  /// No description provided for @teamsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the people who work on this team.'**
+  String get teamsEmptyBody;
+
+  /// No description provided for @teamsEmptyTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get teamsEmptyTag;
+
+  /// No description provided for @teamsNoTeamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 person is in no team} other{{count} people are in no team}}'**
+  String teamsNoTeamTitle(int count);
+
+  /// No description provided for @teamsAddToTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a team'**
+  String get teamsAddToTeam;
+
+  /// No description provided for @teamsNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams yet'**
+  String get teamsNoneTitle;
+
+  /// No description provided for @teamsNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Group people under a lead and see how each group is doing.'**
+  String get teamsNoneBody;
+
+  /// No description provided for @teamsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This team no longer exists.'**
+  String get teamsGone;
+
+  /// No description provided for @teamsLedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Led by {names}.'**
+  String teamsLedBy(String names);
+
+  /// No description provided for @teamsNoLead.
+  ///
+  /// In en, this message translates to:
+  /// **'No lead yet.'**
+  String get teamsNoLead;
+
+  /// No description provided for @teamsOpenChats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 open chat.} other{{count} open chats.}}'**
+  String teamsOpenChats(int count);
+
+  /// No description provided for @teamsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead'**
+  String get teamsLead;
+
+  /// No description provided for @teamsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open'**
+  String teamsOpen(int count);
+
+  /// No description provided for @teamsAddMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members'**
+  String get teamsAddMembers;
+
+  /// No description provided for @teamsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename or delete'**
+  String get teamsMenu;
+
+  /// No description provided for @teamsRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get teamsRename;
+
+  /// No description provided for @teamsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete team'**
+  String get teamsDelete;
+
+  /// No description provided for @teamsMemberMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String teamsMemberMore(String name);
+
+  /// No description provided for @teamsMakeLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Make lead'**
+  String get teamsMakeLead;
+
+  /// No description provided for @teamsRemoveLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove as lead'**
+  String get teamsRemoveLead;
+
+  /// No description provided for @teamsMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another team'**
+  String get teamsMove;
+
+  /// No description provided for @teamsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from team'**
+  String get teamsRemove;
+
+  /// No description provided for @teamsNowWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get teamsNowWorking;
+
+  /// No description provided for @teamsNowAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Away'**
+  String get teamsNowAway;
+
+  /// No description provided for @teamsNowBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'On a break'**
+  String get teamsNowBreak;
+
+  /// No description provided for @teamsNowMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'In a meeting'**
+  String get teamsNowMeeting;
+
+  /// No description provided for @teamsNowCoaching.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get teamsNowCoaching;
+
+  /// No description provided for @teamsNowOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get teamsNowOffline;
+
+  /// No description provided for @teamsNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get teamsNameLabel;
+
+  /// No description provided for @teamsLeadLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead'**
+  String get teamsLeadLabel;
+
+  /// No description provided for @teamsLeadNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lead yet'**
+  String get teamsLeadNone;
+
+  /// No description provided for @teamsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create team'**
+  String get teamsCreate;
+
+  /// No description provided for @teamsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Team created'**
+  String get teamsCreated;
+
+  /// No description provided for @teamsCreatedNoLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Team created, but the lead could not be added. Add them from the team.'**
+  String get teamsCreatedNoLead;
+
+  /// No description provided for @teamsRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename team'**
+  String get teamsRenameTitle;
+
+  /// No description provided for @teamsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get teamsSave;
+
+  /// No description provided for @teamsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {team}?'**
+  String teamsDeleteTitle(String team);
+
+  /// No description provided for @teamsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its members keep their accounts and their open chats. They are in no team until you add them to one.'**
+  String get teamsDeleteBody;
+
+  /// No description provided for @teamsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from {team}?'**
+  String teamsRemoveTitle(String name, String team);
+
+  /// No description provided for @teamsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They keep their account and their open chats.'**
+  String get teamsRemoveBody;
+
+  /// No description provided for @teamsRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get teamsRemoveConfirm;
+
+  /// No description provided for @teamsAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members to {team}'**
+  String teamsAddTitle(String team);
+
+  /// No description provided for @teamsAddSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get teamsAddSearch;
+
+  /// No description provided for @teamsAddNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone is already in this team.'**
+  String get teamsAddNone;
+
+  /// No description provided for @teamsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches.'**
+  String get teamsNoResults;
+
+  /// No description provided for @teamsAddCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {count}'**
+  String teamsAddCount(int count);
+
+  /// No description provided for @teamsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 person added to {team}} other{{count} people added to {team}}}'**
+  String teamsAdded(int count, String team);
+
+  /// No description provided for @teamsAddedSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {done} of {total}. Try the rest again.'**
+  String teamsAddedSome(int done, int total);
+
+  /// No description provided for @teamsPickTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get teamsPickTeam;
+
+  /// No description provided for @teamsMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} to'**
+  String teamsMoveTitle(String name);
+
+  /// No description provided for @teamsMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} moved to {team}'**
+  String teamsMoved(String name, String team);
+
+  /// No description provided for @teamsMovedHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was added to {team} but is still in {from}. Remove them there.'**
+  String teamsMovedHalf(String name, String team, String from);
+
+  /// No description provided for @teamsActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get teamsActionFailed;
+
+  /// No description provided for @todayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 thing needs you.} other{{count} things need you.}}'**
+  String todayCount(int count);
+
+  /// No description provided for @todayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs you right now.'**
+  String get todayNothing;
+
+  /// No description provided for @todayWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is waiting'**
+  String todayWaiting(String name);
+
+  /// No description provided for @todayReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get todayReply;
+
+  /// No description provided for @todayOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get todayOpenChat;
+
+  /// No description provided for @todayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get todayDone;
+
+  /// No description provided for @todayDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {when}'**
+  String todayDueOn(String when);
+
+  /// No description provided for @todayDueAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today at {time}'**
+  String todayDueAt(String time);
+
+  /// No description provided for @todayMoreChats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 more unread chat} other{{count} more unread chats}}'**
+  String todayMoreChats(int count);
+
+  /// No description provided for @todayChatsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread chats could not be loaded. Pull down to try again.'**
+  String get todayChatsFailed;
+
+  /// No description provided for @todayRemindersFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders could not be loaded. Pull down to try again.'**
+  String get todayRemindersFailed;
+
+  /// No description provided for @remindersMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done: {title}'**
+  String remindersMarkDone(String title);
+
+  /// No description provided for @remindersNoClient.
+  ///
+  /// In en, this message translates to:
+  /// **'No client'**
+  String get remindersNoClient;
+
+  /// No description provided for @moreNotificationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts and mentions'**
+  String get moreNotificationsSubtitle;
+
+  /// No description provided for @moreTeamsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is in each team and what they hold'**
+  String get moreTeamsSubtitle;
+
+  /// No description provided for @moreUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String moreUnread(int count);
+
+  /// No description provided for @composerTemplateOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a template can be sent now'**
+  String get composerTemplateOnly;
 }
 
 class _AppLocalizationsDelegate

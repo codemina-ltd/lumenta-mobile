@@ -1538,4 +1538,332 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get clientDetailNameCancel => 'Annuler';
+
+  @override
+  String get navToday => 'Aujourd\'hui';
+
+  @override
+  String get navMore => 'Plus';
+
+  @override
+  String get teamsTitle => 'Équipes';
+
+  @override
+  String get teamsNew => 'Nouvelle équipe';
+
+  @override
+  String get teamsBack => 'Retour aux équipes';
+
+  @override
+  String teamsMembers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count membres',
+      one: '1 membre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsMembersOpen(int count, int open) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count membres',
+      one: '1 membre',
+    );
+    return '$_temp0, $open en cours';
+  }
+
+  @override
+  String get teamsNoMembers => 'Aucun membre pour l\'instant';
+
+  @override
+  String get teamsEmptyBody =>
+      'Ajoutez les personnes qui travaillent dans cette équipe.';
+
+  @override
+  String get teamsEmptyTag => 'Vide';
+
+  @override
+  String teamsNoTeamTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes ne sont dans aucune équipe',
+      one: '1 personne n\'est dans aucune équipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamsAddToTeam => 'Ajouter à une équipe';
+
+  @override
+  String get teamsNoneTitle => 'Aucune équipe pour l\'instant';
+
+  @override
+  String get teamsNoneBody =>
+      'Regroupez des personnes sous un responsable et suivez chaque groupe.';
+
+  @override
+  String get teamsGone => 'Cette équipe n\'existe plus.';
+
+  @override
+  String teamsLedBy(String names) {
+    return 'Dirigée par $names.';
+  }
+
+  @override
+  String get teamsNoLead => 'Pas encore de responsable.';
+
+  @override
+  String teamsOpenChats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conversations en cours.',
+      one: '1 conversation en cours.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamsLead => 'Responsable';
+
+  @override
+  String teamsOpen(int count) {
+    return '$count en cours';
+  }
+
+  @override
+  String get teamsAddMembers => 'Ajouter des membres';
+
+  @override
+  String get teamsMenu => 'Renommer ou supprimer';
+
+  @override
+  String get teamsRename => 'Renommer';
+
+  @override
+  String get teamsDelete => 'Supprimer l\'équipe';
+
+  @override
+  String teamsMemberMore(String name) {
+    return 'Plus pour $name';
+  }
+
+  @override
+  String get teamsMakeLead => 'Nommer responsable';
+
+  @override
+  String get teamsRemoveLead => 'Retirer le rôle de responsable';
+
+  @override
+  String get teamsMove => 'Déplacer vers une autre équipe';
+
+  @override
+  String get teamsRemove => 'Retirer de l\'équipe';
+
+  @override
+  String get teamsNowWorking => 'Au travail';
+
+  @override
+  String get teamsNowAway => 'Absent';
+
+  @override
+  String get teamsNowBreak => 'En pause';
+
+  @override
+  String get teamsNowMeeting => 'En réunion';
+
+  @override
+  String get teamsNowCoaching => 'En coaching';
+
+  @override
+  String get teamsNowOffline => 'Hors ligne';
+
+  @override
+  String get teamsNameLabel => 'Nom de l\'équipe';
+
+  @override
+  String get teamsLeadLabel => 'Responsable';
+
+  @override
+  String get teamsLeadNone => 'Pas encore de responsable';
+
+  @override
+  String get teamsCreate => 'Créer l\'équipe';
+
+  @override
+  String get teamsCreated => 'Équipe créée';
+
+  @override
+  String get teamsCreatedNoLead =>
+      'Équipe créée, mais le responsable n\'a pas pu être ajouté. Ajoutez-le depuis l\'équipe.';
+
+  @override
+  String get teamsRenameTitle => 'Renommer l\'équipe';
+
+  @override
+  String get teamsSave => 'Enregistrer';
+
+  @override
+  String teamsDeleteTitle(String team) {
+    return 'Supprimer $team ?';
+  }
+
+  @override
+  String get teamsDeleteBody =>
+      'Ses membres gardent leur compte et leurs conversations en cours. Ils ne sont dans aucune équipe tant que vous ne les ajoutez pas à une autre.';
+
+  @override
+  String teamsRemoveTitle(String name, String team) {
+    return 'Retirer $name de $team ?';
+  }
+
+  @override
+  String get teamsRemoveBody =>
+      'Cette personne garde son compte et ses conversations en cours.';
+
+  @override
+  String get teamsRemoveConfirm => 'Retirer';
+
+  @override
+  String teamsAddTitle(String team) {
+    return 'Ajouter des membres à $team';
+  }
+
+  @override
+  String get teamsAddSearch => 'Rechercher par nom';
+
+  @override
+  String get teamsAddNone => 'Tout le monde est déjà dans cette équipe.';
+
+  @override
+  String get teamsNoResults => 'Aucun résultat.';
+
+  @override
+  String teamsAddCount(int count) {
+    return 'Ajouter $count';
+  }
+
+  @override
+  String teamsAdded(int count, String team) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes ajoutées à $team',
+      one: '1 personne ajoutée à $team',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsAddedSome(int done, int total) {
+    return '$done sur $total ajoutés. Réessayez pour les autres.';
+  }
+
+  @override
+  String get teamsPickTeam => 'Équipe';
+
+  @override
+  String teamsMoveTitle(String name) {
+    return 'Déplacer $name vers';
+  }
+
+  @override
+  String teamsMoved(String name, String team) {
+    return '$name déplacé vers $team';
+  }
+
+  @override
+  String teamsMovedHalf(String name, String team, String from) {
+    return '$name a été ajouté à $team mais est toujours dans $from. Retirez-le de là.';
+  }
+
+  @override
+  String get teamsActionFailed => 'Cela n\'a pas fonctionné. Réessayez.';
+
+  @override
+  String todayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses vous attendent.',
+      one: '1 chose vous attend.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todayNothing => 'Rien ne vous attend pour l\'instant.';
+
+  @override
+  String todayWaiting(String name) {
+    return '$name attend';
+  }
+
+  @override
+  String get todayReply => 'Répondre';
+
+  @override
+  String get todayOpenChat => 'Ouvrir la conversation';
+
+  @override
+  String get todayDone => 'Terminé';
+
+  @override
+  String todayDueOn(String when) {
+    return 'Échéance : $when';
+  }
+
+  @override
+  String todayDueAt(String time) {
+    return 'Échéance aujourd\'hui à $time';
+  }
+
+  @override
+  String todayMoreChats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count autres conversations non lues',
+      one: '1 autre conversation non lue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todayChatsFailed =>
+      'Les conversations non lues n\'ont pas pu être chargées. Tirez vers le bas pour réessayer.';
+
+  @override
+  String get todayRemindersFailed =>
+      'Les rappels n\'ont pas pu être chargés. Tirez vers le bas pour réessayer.';
+
+  @override
+  String remindersMarkDone(String title) {
+    return 'Marquer comme fait : $title';
+  }
+
+  @override
+  String get remindersNoClient => 'Sans client';
+
+  @override
+  String get moreNotificationsSubtitle => 'Alertes et mentions';
+
+  @override
+  String get moreTeamsSubtitle =>
+      'Qui est dans chaque équipe et ce qu\'ils traitent';
+
+  @override
+  String moreUnread(int count) {
+    return '$count nouvelles';
+  }
+
+  @override
+  String get composerTemplateOnly =>
+      'Seul un modèle peut être envoyé pour l\'instant';
 }

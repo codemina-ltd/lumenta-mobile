@@ -15,6 +15,9 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/shell/home_shell.dart';
+import '../../features/teams/team_screen.dart';
+import '../../features/teams/teams_screen.dart';
+import '../../features/today/today_screen.dart';
 import '../../features/you/you_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -42,7 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return loc == '/select-tenant' ? null : '/select-tenant';
         case AuthStatus.authenticated:
           if (loc == '/splash' || loc == '/login' || loc == '/select-tenant') {
-            return '/chats';
+            return '/today';
           }
           return null;
       }
@@ -69,13 +72,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           highlightMessageId: state.uri.queryParameters['messageId'],
         ),
       ),
-      // Clients directory. No longer a tab — pushed from the You tab and
-      // the chats "⋯" menu, so it stacks over the shell.
-      GoRoute(
-        path: '/clients',
-        parentNavigatorKey: _rootKey,
-        builder: (_, _) => const ClientsPage(),
-      ),
       // Full contact profile, opened from the chat header. Root-level so it
       // stacks over the chat and `pop` returns there.
       GoRoute(
@@ -91,6 +87,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const SearchScreen(),
       ),
+      GoRoute(
+        path: '/notifications',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const NotificationsPage(),
+      ),
       // Tab order must match [HomeTab].
       StatefulShellRoute.indexedStack(
         builder: (_, _, navigationShell) =>
@@ -99,7 +100,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellKey,
             routes: [
+              GoRoute(path: '/today', builder: (_, _) => const TodayScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
               GoRoute(path: '/chats', builder: (_, _) => const ChatsScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/clients',
+                builder: (_, _) => const ClientsScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -110,16 +124,26 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(path: '/you', builder: (_, _) => const YouScreen()),
-            ],
-          ),
+          // Teams live inside the More branch, so the tab bar stays under
+          // them as the canvas draws it. They bring their own page bar.
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/notifications',
-                builder: (_, _) => const NotificationsScreen(),
+                path: '/more',
+                builder: (_, _) => const YouScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'teams',
+                    builder: (_, _) => const TeamsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':teamId',
+                        builder: (_, state) =>
+                            TeamScreen(teamId: state.pathParameters['teamId']!),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

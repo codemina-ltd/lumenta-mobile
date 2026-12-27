@@ -70,6 +70,7 @@ dependencies:
   # chat thread.
   url_launcher: ^6.3.2
   record: ^7.1.2
+  lucide_icons_flutter: ^4.0.5
 
   # NOTE: permission_handler intentionally NOT used — FirebaseMessaging and
   # image_picker request their own permissions. Its iOS pod compiles all

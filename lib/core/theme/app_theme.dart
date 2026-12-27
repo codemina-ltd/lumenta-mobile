@@ -105,8 +105,17 @@ class BrandColors extends ThemeExtension<BrandColors> {
   }
 }
 
-/// Convenience accessors so screens read `context.brand` / `context.chat`.
+/// Convenience accessors so screens read `context.lm` / `context.chat`.
 extension ThemeX on BuildContext {
+  /// The design tokens for the current theme.
+  ///
+  /// Falls back to the built-in sets when the theme carries none (a widget
+  /// hosted under a bare `MaterialApp`, as widget tests do).
+  LmColors get lm {
+    final theme = Theme.of(this);
+    return theme.extension<LmColors>() ??
+        (theme.brightness == Brightness.dark ? LmColors.dark : LmColors.light);
+  }
   BrandColors get brand => Theme.of(this).extension<BrandColors>()!;
   ChatColors get chat => Theme.of(this).extension<ChatColors>()!;
   ColorScheme get scheme => Theme.of(this).colorScheme;
@@ -116,51 +125,67 @@ extension ThemeX on BuildContext {
 class AppTheme {
   const AppTheme._();
 
-  static TextStyle get monoStyle => GoogleFonts.jetBrainsMono();
+  /// IBM Plex Mono, for phone numbers, codes and ids.
+  static TextStyle get monoStyle =>
+      GoogleFonts.ibmPlexMono(fontSize: 13, height: 20 / 13);
 
-  /// Style for emoji-only text (reaction pills/pickers). Inter Tight ships
-  /// its own monochrome glyphs for some emoji (e.g. U+2764 ❤), which would
-  /// paint in the text color instead of the color-emoji glyph — route
-  /// straight to the platform emoji font so emoji always render in color.
+  /// Style for emoji-only text (reaction pills/pickers). The text face has
+  /// its own monochrome glyphs for some emoji (e.g. U+2764), which would
+  /// paint in the text color instead of the color-emoji glyph, so emoji go
+  /// straight to the platform emoji font.
   static TextStyle emojiStyle({double? fontSize}) => TextStyle(
     fontSize: fontSize,
     fontFamily: 'Apple Color Emoji',
     fontFamilyFallback: const ['Noto Color Emoji'],
   );
 
-  /// Inter Tight throughout, with tightened tracking on display/headline sizes
-  /// for a more deliberate, premium masthead feel.
-  static TextTheme _textTheme(TextTheme base, Color color) {
-    final t = GoogleFonts.interTightTextTheme(
-      base,
-    ).apply(bodyColor: color, displayColor: color);
-    return t.copyWith(
-      displaySmall: t.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.5,
-      ),
-      headlineMedium: t.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.4,
-      ),
-      headlineSmall: t.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
-      ),
-      titleLarge: t.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
-      ),
-      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      labelLarge: t.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
-      ),
-      labelSmall: t.labelSmall?.copyWith(
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.2,
-      ),
+  /// Arabic falls back to IBM Plex Sans Arabic. Creating the styles here
+  /// starts loading the three weights the type scale uses.
+  static List<String> get _fallback {
+    String? family;
+    for (final w in const [FontWeight.w400, FontWeight.w500, FontWeight.w600]) {
+      family = GoogleFonts.ibmPlexSansArabic(fontWeight: w).fontFamily;
+    }
+    return [?family];
+  }
+
+  static TextStyle _style(
+    Color color,
+    double size,
+    double line,
+    FontWeight weight, [
+    double tracking = 0,
+  ]) => GoogleFonts.ibmPlexSans(
+    color: color,
+    fontSize: size,
+    height: line / size,
+    fontWeight: weight,
+    letterSpacing: tracking * size,
+  ).copyWith(fontFamilyFallback: _fallback);
+
+  /// The design system's type scale on Material's text slots:
+  /// figure-lg 32/40, title-page 24/32, title-section 20/28, title-card
+  /// 16/24, body 14/20, label 13/18, caption 12/16.
+  static TextTheme _textTheme(Color color) {
+    const regular = FontWeight.w400;
+    const medium = FontWeight.w500;
+    const semi = FontWeight.w600;
+    return TextTheme(
+      displayLarge: _style(color, 32, 40, semi, -0.02),
+      displayMedium: _style(color, 32, 40, semi, -0.02),
+      displaySmall: _style(color, 32, 40, semi, -0.02),
+      headlineLarge: _style(color, 32, 40, semi, -0.02),
+      headlineMedium: _style(color, 24, 32, semi, -0.01),
+      headlineSmall: _style(color, 24, 32, semi, -0.01),
+      titleLarge: _style(color, 20, 28, semi, -0.01),
+      titleMedium: _style(color, 16, 24, semi),
+      titleSmall: _style(color, 14, 20, semi),
+      bodyLarge: _style(color, 14, 20, regular),
+      bodyMedium: _style(color, 14, 20, regular),
+      bodySmall: _style(color, 12, 16, regular),
+      labelLarge: _style(color, 13, 18, semi),
+      labelMedium: _style(color, 13, 18, medium),
+      labelSmall: _style(color, 12, 16, medium),
     );
   }
 
@@ -169,217 +194,358 @@ class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
+    final lm = isDark ? LmColors.dark : LmColors.light;
 
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: AppColors.signal,
-          brightness: brightness,
-        ).copyWith(
-          primary: AppColors.signal,
-          onPrimary: AppColors.deepForest,
-          secondary: AppColors.signalDeep,
-          tertiary: AppColors.ember,
-          surface: isDark ? AppColors.deepForest : AppColors.paper,
-          onSurface: isDark ? AppColors.onDarkHigh : AppColors.inkHigh,
-          surfaceContainerLowest: isDark
-              ? AppColors.deepForest
-              : AppColors.paper,
-          surfaceContainerLow: isDark
-              ? AppColors.forest2
-              : AppColors.paperRaised,
-          surfaceContainer: isDark ? AppColors.forest2 : AppColors.paperRaised,
-          surfaceContainerHigh: isDark
-              ? AppColors.forest3
-              : AppColors.paperWarm,
-          surfaceContainerHighest: isDark
-              ? AppColors.forest3
-              : AppColors.paperWarm,
-          onSurfaceVariant: isDark ? AppColors.onDarkMed : AppColors.inkMed,
-          outline: isDark ? AppColors.forestLine : AppColors.hairline,
-          outlineVariant: isDark ? AppColors.forestLine : AppColors.hairline,
-          error: AppColors.ember,
-        );
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: lm.brand,
+      onPrimary: lm.onBrand,
+      primaryContainer: lm.surfaceSelected,
+      onPrimaryContainer: lm.text,
+      secondary: lm.brandText,
+      onSecondary: lm.surface,
+      secondaryContainer: lm.control,
+      onSecondaryContainer: lm.text,
+      tertiary: lm.lumeText,
+      onTertiary: lm.surface,
+      tertiaryContainer: lm.lumeSurface,
+      onTertiaryContainer: lm.lumeText,
+      error: lm.danger,
+      onError: lm.onDanger,
+      errorContainer: lm.dangerSurface,
+      onErrorContainer: lm.dangerText,
+      surface: lm.canvas,
+      onSurface: lm.text,
+      onSurfaceVariant: lm.textSecondary,
+      surfaceContainerLowest: lm.canvas,
+      surfaceContainerLow: lm.surface,
+      surfaceContainer: lm.surface,
+      surfaceContainerHigh: lm.neutralSurface,
+      surfaceContainerHighest: lm.control,
+      outline: lm.borderStrong,
+      outlineVariant: lm.border,
+      inverseSurface: lm.inverse,
+      onInverseSurface: lm.onInverse,
+      inversePrimary: lm.brandText,
+      scrim: lm.scrim,
+      shadow: lm.shadow,
+      surfaceTint: Colors.transparent,
+    );
 
-    final onSurface = scheme.onSurface;
-    final textTheme = _textTheme(
-      ThemeData(brightness: brightness).textTheme,
-      onSurface,
+    final textTheme = _textTheme(lm.text);
+    const controlShape = RoundedRectangleBorder(borderRadius: Radii.field);
+    final overlayShape = RoundedRectangleBorder(
+      borderRadius: Radii.card,
+      side: BorderSide(color: lm.border),
+    );
+
+    // The four button looks of the design system. Material's buttons map
+    // onto them: filled = primary, tonal and outlined = the default
+    // (control) button, text = ghost.
+    ButtonStyle button({
+      required Color background,
+      required Color foreground,
+      Color? pressed,
+    }) => ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return lm.surfaceSunken;
+        if (states.contains(WidgetState.pressed)) return pressed ?? background;
+        return background;
+      }),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? lm.textDisabled
+            : foreground,
+      ),
+      iconColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? lm.textDisabled
+            : foreground,
+      ),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      elevation: const WidgetStatePropertyAll(0),
+      shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(Controls.lg)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: Insets.lg),
+      ),
+      iconSize: const WidgetStatePropertyAll(16),
+      textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+      shape: const WidgetStatePropertyAll(controlShape),
+      splashFactory: NoSplash.splashFactory,
     );
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
-      scaffoldBackgroundColor: scheme.surface,
-      splashFactory: InkSparkle.splashFactory,
+      scaffoldBackgroundColor: lm.canvas,
+      canvasColor: lm.canvas,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: lm.surfaceHover,
+      hoverColor: lm.surfaceHover,
+      focusColor: lm.surfaceHover,
     );
+
+    OutlineInputBorder field(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: Radii.field,
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return base.copyWith(
       textTheme: textTheme,
+      primaryTextTheme: textTheme,
       visualDensity: VisualDensity.standard,
-      dividerColor: scheme.outlineVariant,
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerColor: lm.border,
+      dividerTheme: DividerThemeData(color: lm.border, thickness: 1, space: 1),
+      iconTheme: IconThemeData(color: lm.textSecondary, size: 20),
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: lm.canvas,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: onSurface,
+        foregroundColor: lm.text,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 22),
+        titleSpacing: Insets.sm,
+        titleTextStyle: textTheme.titleLarge,
+        iconTheme: IconThemeData(color: lm.textSecondary, size: 20),
+        actionsIconTheme: IconThemeData(color: lm.textSecondary, size: 20),
         systemOverlayStyle: isDark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
       ),
       cardTheme: CardThemeData(
-        color: scheme.surfaceContainerLow,
+        color: lm.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: const RoundedRectangleBorder(borderRadius: Radii.card),
+        shape: overlayShape,
       ),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Insets.lg,
           vertical: Insets.xs,
         ),
-        iconColor: scheme.onSurfaceVariant,
-        titleTextStyle: textTheme.titleMedium,
+        iconColor: lm.textSecondary,
+        titleTextStyle: textTheme.titleSmall,
         subtitleTextStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
+          color: lm.textSecondary,
         ),
-        shape: const RoundedRectangleBorder(borderRadius: Radii.card),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? AppColors.forest2 : AppColors.paperRaised,
-        hintStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
+        fillColor: lm.surface,
+        hintStyle: textTheme.bodyMedium?.copyWith(color: lm.textMuted),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: lm.textSecondary),
+        floatingLabelStyle: textTheme.labelSmall?.copyWith(color: lm.brandText),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: Insets.lg,
-          vertical: Insets.md,
+          horizontal: Insets.md,
+          vertical: 14,
         ),
-        prefixIconColor: scheme.onSurfaceVariant,
-        border: OutlineInputBorder(
-          borderRadius: Radii.field,
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: Radii.field,
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: Radii.field,
-          borderSide: BorderSide(color: AppColors.signal, width: 1.6),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: Radii.field,
-          borderSide: const BorderSide(color: AppColors.ember),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: Radii.field,
-          borderSide: const BorderSide(color: AppColors.ember, width: 1.6),
-        ),
+        prefixIconColor: lm.textMuted,
+        suffixIconColor: lm.textMuted,
+        border: field(lm.borderStrong),
+        enabledBorder: field(lm.borderStrong),
+        disabledBorder: field(lm.border),
+        focusedBorder: field(lm.focus, 2),
+        errorBorder: field(lm.danger),
+        focusedErrorBorder: field(lm.danger, 2),
+        errorStyle: textTheme.bodySmall?.copyWith(color: lm.dangerText),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.signal,
-          foregroundColor: AppColors.deepForest,
-          disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
-          disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
-          minimumSize: const Size.fromHeight(54),
-          textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
-          shape: const RoundedRectangleBorder(borderRadius: Radii.field),
+        style: button(
+          background: lm.brand,
+          foreground: lm.onBrand,
+          pressed: lm.brandHover,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: button(
+          background: lm.control,
+          foreground: lm.text,
+          pressed: lm.controlHover,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: onSurface,
-          minimumSize: const Size.fromHeight(50),
-          side: BorderSide(color: scheme.outline),
-          textStyle: textTheme.labelLarge,
-          shape: const RoundedRectangleBorder(borderRadius: Radii.field),
+        style: button(
+          background: lm.control,
+          foreground: lm.text,
+          pressed: lm.controlHover,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.signalDeep,
-          textStyle: textTheme.labelLarge,
-        ),
+        style:
+            button(
+              background: Colors.transparent,
+              foreground: lm.textSecondary,
+              pressed: lm.control,
+            ).copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(0, Controls.md)),
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: Insets.md),
+              ),
+            ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? lm.textDisabled
+                : lm.textSecondary,
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.pressed)
+                ? lm.control
+                : Colors.transparent,
+          ),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          iconSize: const WidgetStatePropertyAll(20),
+          shape: const WidgetStatePropertyAll(controlShape),
+        ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: scheme.surfaceContainerHigh,
-        side: BorderSide.none,
-        labelStyle: textTheme.labelSmall?.copyWith(color: onSurface),
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: Insets.md),
+        backgroundColor: lm.surface,
+        selectedColor: lm.surfaceSelected,
+        disabledColor: lm.surfaceSunken,
+        checkmarkColor: lm.brandText,
+        side: BorderSide(color: lm.borderStrong),
+        labelStyle: textTheme.labelMedium,
+        secondaryLabelStyle: textTheme.labelMedium,
+        shape: controlShape,
+        padding: const EdgeInsets.symmetric(horizontal: Insets.sm),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? lm.brand : lm.surface,
+        ),
+        checkColor: WidgetStatePropertyAll(lm.onBrand),
+        side: BorderSide(color: lm.borderStrong, width: 1.5),
+        shape: const RoundedRectangleBorder(borderRadius: Radii.tag),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? lm.brandText
+              : lm.borderStrong,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? lm.brand
+              : lm.surfaceSunken,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? lm.onBrand
+              : lm.borderStrong,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? lm.brandText
+              : lm.borderStrong,
+        ),
+        trackOutlineWidth: const WidgetStatePropertyAll(1.5),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? lm.inverse : lm.control,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? lm.onInverse
+                : lm.textSecondary,
+          ),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          textStyle: WidgetStatePropertyAll(textTheme.labelMedium),
+          shape: const WidgetStatePropertyAll(controlShape),
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: lm.text,
+        unselectedLabelColor: lm.textSecondary,
+        labelStyle: textTheme.labelLarge,
+        unselectedLabelStyle: textTheme.labelMedium,
+        indicatorColor: lm.text,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: lm.border,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: lm.surfaceRaised,
+        modalBackgroundColor: lm.surfaceRaised,
         surfaceTintColor: Colors.transparent,
+        modalBarrierColor: lm.scrim,
         showDragHandle: true,
-        dragHandleColor: scheme.outline,
+        dragHandleColor: lm.borderStrong,
         shape: const RoundedRectangleBorder(borderRadius: Radii.sheet),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: lm.surfaceRaised,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(Radii.xl)),
+        barrierColor: lm.scrim,
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: lm.textSecondary,
         ),
+        shape: overlayShape,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: lm.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: lm.shadow,
+        textStyle: textTheme.bodyMedium,
+        shape: overlayShape,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.deepForest,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: AppColors.onDarkHigh,
-        ),
-        actionTextColor: AppColors.signal,
-        shape: const RoundedRectangleBorder(borderRadius: Radii.field),
+        backgroundColor: lm.inverse,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: lm.onInverse),
+        actionTextColor: lm.onInverse,
+        elevation: 0,
+        shape: controlShape,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.signal,
-        foregroundColor: AppColors.deepForest,
-        elevation: 2,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: lm.brand,
+        foregroundColor: lm.onBrand,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: controlShape,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.signal,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: lm.brandText,
+        linearTrackColor: lm.neutralSurface,
         circularTrackColor: Colors.transparent,
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: AppColors.deepForest,
-          borderRadius: BorderRadius.circular(Radii.sm),
+          color: lm.inverse,
+          borderRadius: BorderRadius.circular(Radii.md),
         ),
-        textStyle: textTheme.labelSmall?.copyWith(color: AppColors.onDarkHigh),
+        textStyle: textTheme.labelSmall?.copyWith(color: lm.onInverse),
       ),
       extensions: [
-        isDark
-            ? const ChatColors(
-                outboundBubble: AppColors.signalDeep,
-                outboundText: AppColors.onDarkHigh,
-                inboundBubble: AppColors.forest3,
-                inboundText: AppColors.onDarkHigh,
-              )
-            : const ChatColors(
-                outboundBubble: AppColors.signalTint,
-                outboundText: AppColors.deepForest,
-                inboundBubble: AppColors.paperRaised,
-                inboundText: AppColors.deepForest,
-              ),
+        lm,
+        ChatColors(
+          outboundBubble: lm.surfaceSelected,
+          outboundText: lm.text,
+          inboundBubble: lm.neutralSurface,
+          inboundText: lm.text,
+        ),
+        // The design system has no gradients; both are one flat colour.
         BrandColors(
-          brandGradient: const [Color(0xFF0E2A25), AppColors.deepForest],
-          accentGradient: const [AppColors.signal, AppColors.signalDeep],
-          hairline: scheme.outlineVariant,
-          raisedSurface: scheme.surfaceContainerLow,
+          brandGradient: [AppColors.deepForest, AppColors.deepForest],
+          accentGradient: [lm.brand, lm.brand],
+          hairline: lm.border,
+          raisedSurface: lm.surface,
         ),
       ],
     );

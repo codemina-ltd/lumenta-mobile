@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/flow_field_meta.dart';
@@ -24,6 +25,7 @@ import '../../data/models/sender.dart';
 import '../../data/storage/last_read_store.dart';
 import '../shared/live_call_badge.dart';
 import '../shared/member_permissions.dart';
+import '../shared/lm.dart';
 import '../shared/widgets.dart';
 import 'chat_providers.dart';
 import 'chats_controller.dart';
@@ -506,32 +508,29 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        leadingWidth: 40,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/chats'),
-        ),
-        // Tapping the header opens the full contact profile.
-        title: InkWell(
+      // The canvas chat bar: back, the person (opens the full profile), then
+      // the thread's actions.
+      appBar: LmPageBar(
+        onBack: () => context.canPop() ? context.pop() : context.go('/chats'),
+        titleWidget: InkWell(
           onTap: () => context.push('/clients/${widget.clientId}'),
           child: Row(
             children: [
-              if (initials.isNotEmpty)
-                InitialsAvatar(initials: initials, radius: 18),
-              const SizedBox(width: Insets.md),
+              if (initials.isNotEmpty) ...[
+                LmAvatar(initials: initials),
+                const SizedBox(width: Insets.md),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       title.isEmpty ? '…' : title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.text.titleMedium?.copyWith(fontSize: 17),
+                      style: context.text.titleSmall,
                     ),
                     if (phone != null)
                       phoneNumbers.length > 1
@@ -549,16 +548,17 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                                       phone,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: context.text.labelSmall?.copyWith(
-                                        color: context.scheme.onSurfaceVariant,
+                                      textDirection: TextDirection.ltr,
+                                      style: context.text.bodySmall?.copyWith(
+                                        color: context.lm.textMuted,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 2),
                                   Icon(
-                                    Icons.keyboard_arrow_down_rounded,
-                                    size: 15,
-                                    color: context.scheme.onSurfaceVariant,
+                                    LucideIcons.chevronDown,
+                                    size: 14,
+                                    color: context.lm.textMuted,
                                   ),
                                 ],
                               ),
@@ -567,8 +567,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                               phone,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: context.text.labelSmall?.copyWith(
-                                color: context.scheme.onSurfaceVariant,
+                              textDirection: TextDirection.ltr,
+                              style: context.text.bodySmall?.copyWith(
+                                color: context.lm.textMuted,
                               ),
                             ),
                   ],
@@ -902,20 +903,12 @@ class _DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: Insets.md),
-        padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: 5),
-        decoration: BoxDecoration(
-          color: context.scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(Radii.pill),
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Insets.md),
+      child: Center(
         child: Text(
           label,
-          style: context.text.labelSmall?.copyWith(
-            color: context.scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
+          style: context.text.bodySmall?.copyWith(color: context.lm.textMuted),
         ),
       ),
     );
@@ -941,35 +934,14 @@ class _MessageBubble extends ConsumerWidget {
     final outbound = message.isOutbound;
     final bubbleColor = outbound ? chat.outboundBubble : chat.inboundBubble;
     final textColor = outbound ? chat.outboundText : chat.inboundText;
-    final isLight = context.scheme.brightness == Brightness.light;
 
     final bubble = Container(
       constraints: BoxConstraints(
         maxWidth: MediaQuery.of(context).size.width * 0.78,
       ),
-      margin: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: 3),
-      padding: const EdgeInsets.fromLTRB(Insets.md, Insets.sm, Insets.md, 6),
-      decoration: BoxDecoration(
-        color: bubbleColor,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(Radii.md),
-          topRight: const Radius.circular(Radii.md),
-          bottomLeft: Radius.circular(outbound ? Radii.md : 4),
-          bottomRight: Radius.circular(outbound ? 4 : Radii.md),
-        ),
-        border: (!outbound && isLight)
-            ? Border.all(color: AppColors.hairline)
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepForest.withValues(
-              alpha: isLight ? 0.05 : 0.18,
-            ),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: Insets.lg, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, Insets.sm),
+      decoration: BoxDecoration(color: bubbleColor, borderRadius: Radii.field),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -1245,7 +1217,7 @@ class _MessageBubble extends ConsumerWidget {
   }
 
   Color _statusColor(Color textColor) {
-    if (message.status == MessageStatus.read) return AppColors.lilac;
+    if (message.status == MessageStatus.read) return AppColors.signalDeep;
     if (message.status == MessageStatus.failed) return AppColors.ember;
     return textColor.withValues(alpha: 0.6);
   }
@@ -1550,20 +1522,12 @@ class _ReactionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLight = context.scheme.brightness == Brightness.light;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(
-        color: isLight ? Colors.white : context.scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: isLight ? Border.all(color: AppColors.hairline) : null,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepForest.withValues(alpha: isLight ? 0.12 : 0.3),
-            blurRadius: 3,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        color: context.lm.surface,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: context.lm.border),
       ),
       child: Text(
         reaction,

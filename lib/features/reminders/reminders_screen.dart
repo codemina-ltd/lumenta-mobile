@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../core/format.dart';
 import '../../core/i18n/arb/app_localizations.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
-import '../../core/theme/app_theme.dart';
 import '../../data/models/reminder.dart';
+import '../shared/lm.dart';
 import '../shared/skeletons.dart';
 import '../shared/widgets.dart';
 import 'reminders_controller.dart';
@@ -31,10 +31,10 @@ class RemindersScreen extends ConsumerWidget {
       return ErrorRetry(onRetry: controller.refresh);
     }
 
-    final sections = <(String, List<Reminder>, Color?)>[
-      (l10n.remindersOverdue, state.overdue, AppColors.ember),
-      (l10n.remindersToday, state.dueToday, null),
-      (l10n.remindersUpcoming, state.upcoming, null),
+    final sections = <(String, List<Reminder>, LmTone)>[
+      (l10n.remindersOverdue, state.overdue, LmTone.danger),
+      (l10n.remindersToday, state.dueToday, LmTone.warning),
+      (l10n.remindersUpcoming, state.upcoming, LmTone.neutral),
     ];
     final nonEmpty = sections.where((s) => s.$2.isNotEmpty).toList();
 
@@ -46,8 +46,7 @@ class RemindersScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: EmptyState(
-                icon: Icons.alarm_on_rounded,
+              child: LmEmpty(
                 title: l10n.remindersEmptyTitle,
                 message: l10n.remindersEmptyBody,
               ),
@@ -57,45 +56,55 @@ class RemindersScreen extends ConsumerWidget {
       );
     }
 
+    // One card per section, as the canvas draws them: a header with the
+    // count, then a row per reminder (tick to finish, title, when).
     return RefreshIndicator(
       onRefresh: controller.refresh,
-      child: ListView(
-        padding: EdgeInsets.only(
-          bottom: Insets.xxl + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          for (final (title, rows, accent) in nonEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Insets.lg,
-                Insets.lg,
-                Insets.lg,
-                Insets.sm,
-              ),
-              child: Text(
-                '$title (${rows.length})',
-                style: context.text.titleSmall?.copyWith(
-                  color: accent ?? context.scheme.onSurfaceVariant,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
+        itemCount: nonEmpty.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
+        itemBuilder: (context, s) {
+          final (title, rows, tone) = nonEmpty[s];
+          return LmCard(
+            title: title,
+            count: rows.length,
+            children: [
+              for (final (i, reminder) in rows.indexed)
+                _ReminderTile(
+                  reminder: reminder,
+                  tone: tone,
+                  first: i == 0,
+                  onDone: () => _complete(context, ref, l10n, reminder),
+                  onOpen: reminder.clientId == null
+                      ? null
+                      : () => context.push(_chatRoute(reminder)),
+                  onActions: () => _showActions(context, ref, l10n, reminder),
                 ),
-              ),
-            ),
-            for (final reminder in rows)
-              _ReminderTile(
-                reminder: reminder,
-                accent: accent,
-                onOpen: reminder.clientId == null
-                    ? null
-                    : () => context.push(_chatRoute(reminder)),
-                onActions: () => _showActions(context, ref, l10n, reminder),
-              ),
-          ],
-        ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// Message-anchored reminders deep-link to the referenced message (the chat
-  /// screen scrolls to and highlights it); others just open the conversation.
+  Future<void> _complete(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    Reminder reminder,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await ref
+        .read(remindersControllerProvider.notifier)
+        .complete(reminder.id);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(ok ? l10n.reminderCompleted : l10n.reminderActionFailed),
+      ),
+    );
+  }
+
   String _chatRoute(Reminder reminder) => reminder.messageId == null
       ? '/chats/${reminder.clientId}'
       : '/chats/${reminder.clientId}?messageId=${reminder.messageId}';
@@ -186,42 +195,61 @@ class RemindersScreen extends ConsumerWidget {
 class _ReminderTile extends StatelessWidget {
   const _ReminderTile({
     required this.reminder,
-    required this.accent,
+    required this.tone,
+    required this.first,
+    required this.onDone,
     required this.onOpen,
     required this.onActions,
   });
 
   final Reminder reminder;
-  final Color? accent;
+  final LmTone tone;
+  final bool first;
+  final VoidCallback onDone;
   final VoidCallback? onOpen;
   final VoidCallback onActions;
+
+  /// The "when" tag: a time for today, otherwise the day.
+  String _when(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
+    final due = reminder.dueAtDate;
+    final now = DateTime.now();
+    final sameDay =
+        due.year == now.year && due.month == now.month && due.day == now.day;
+    if (sameDay) return DateFormat.jm(locale).format(due);
+    if (due.isBefore(now)) return Fmt.listTimestamp(context, due);
+    return DateFormat.MMMd(locale).format(due);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final due = DateFormat.MMMd(locale).add_jm().format(reminder.dueAtDate);
-
-    return ListTile(
+    final notes = reminder.notes?.trim();
+    return LmItem(
+      first: first,
       onTap: onOpen ?? onActions,
-      leading: Icon(
-        reminder.priority == ReminderPriority.high
-            ? Icons.priority_high_rounded
-            : Icons.alarm_rounded,
-        color: accent ?? context.scheme.onSurfaceVariant,
+      onLongPress: onActions,
+      gap: 2,
+      padding: const EdgeInsetsDirectional.only(
+        start: Insets.xs,
+        end: Insets.lg,
+        top: Insets.xs,
+        bottom: Insets.xs,
       ),
-      title: Text(reminder.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      leading: LmCheck(
+        value: false,
+        label: l10n.remindersMarkDone(reminder.title),
+        onChanged: (_) => onDone(),
+      ),
+      title: Text(reminder.title),
       subtitle: Text(
-        reminder.isOverdue ? '$due · ${l10n.reminderOverdueLabel}' : due,
-        style: context.text.bodySmall?.copyWith(
-          color: accent ?? context.scheme.onSurfaceVariant,
-        ),
+        notes != null && notes.isNotEmpty
+            ? notes
+            : (reminder.clientId == null
+                  ? l10n.remindersNoClient
+                  : l10n.reminderOpenConversation),
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.more_vert_rounded),
-        tooltip: l10n.reminderActions,
-        onPressed: onActions,
-      ),
+      trailing: LmTag(_when(context), tone: tone, dot: tone != LmTone.neutral),
     );
   }
 }

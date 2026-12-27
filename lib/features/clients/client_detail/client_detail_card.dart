@@ -44,24 +44,17 @@ class ClientDetailCard extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: context.scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(Radii.sm),
+                      borderRadius: Radii.field,
                     ),
                     child: Icon(
                       icon,
-                      size: 18,
+                      size: 16,
                       color: context.scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: Insets.md),
                 ],
-                Flexible(
-                  child: Text(
-                    title,
-                    style: context.text.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                Flexible(child: Text(title, style: context.text.titleSmall)),
                 if (count != null && count! > 0) ...[
                   const SizedBox(width: Insets.sm),
                   _CountPill(count!),

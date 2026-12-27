@@ -1,35 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/i18n/arb/app_localizations.dart';
+import '../../core/theme/app_dimens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/storage/last_read_store.dart';
 import '../auth/auth_controller.dart';
 import '../chats/chat_list_logic.dart';
 import '../chats/chats_controller.dart';
 import '../chats/widgets/new_chat_sheet.dart';
 import '../notifications/notifications_controller.dart';
-import '../reminders/reminders_controller.dart';
+import '../shared/lm.dart';
 import '../shared/member_permissions.dart';
 import '../shared/tenant_features.dart';
-import '../you/you_screen.dart';
 import 'app_nav_bar.dart';
-import 'tab_header.dart';
 
 /// Tab indexes of the shell branches (must match the router's branch order).
 abstract final class HomeTab {
-  static const chats = 0;
-  static const reminders = 1;
-  static const you = 2;
-  static const notifications = 3;
+  static const today = 0;
+  static const chats = 1;
+  static const clients = 2;
+  static const reminders = 3;
+  static const more = 4;
 }
 
-/// App chrome for the four primary tabs, WhatsApp-style: each tab gets a
-/// large-title masthead with round actions ([TabHeader]) instead of a
-/// Material app bar, and a floating pill dock ([AppNavBar]) at the bottom.
-/// Body is the branch's [navigationShell].
+/// App chrome for the five primary tabs, as the design canvas draws the
+/// phone: a page bar (title and icon actions) on the canvas colour, the
+/// branch's body, and the flat tab bar.
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.navigationShell});
+
+  static const _roots = {'/today', '/chats', '/clients', '/reminders', '/more'};
 
   final StatefulNavigationShell navigationShell;
 
@@ -38,27 +41,25 @@ class HomeShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
     // Kick off (and keep warm) the tenant feature flags as soon as the shell
-    // mounts — chat screens read them synchronously via .value.
+    // mounts; chat screens read them synchronously via .value.
     ref.watch(tenantFeaturesProvider);
-    // Same for the member's permissions — message and thread actions are
+    // Same for the member's permissions; message and thread actions are
     // filtered by them.
     ref.watch(memberPermissionsProvider);
     final unread = ref.watch(
       notificationsControllerProvider.select((s) => s.unreadCount),
     );
-    // Overdue + due-today — what the operator should look at right now.
-    final remindersDue = ref.watch(
-      remindersControllerProvider.select((s) => s.dueCount),
-    );
     final index = navigationShell.currentIndex;
+    // Pages pushed inside a branch (Teams) draw their own bar with a back
+    // button; the shell's bar belongs to the five tab roots only.
+    final path = GoRouterState.of(context).uri.path;
+    final atRoot = _roots.contains(path);
 
     return Scaffold(
-      // Tab content scrolls beneath the floating dock; each list pads its
-      // bottom by MediaQuery.padding (which Scaffold sets to the dock height).
-      extendBody: true,
       body: Column(
         children: [
-          _header(context, ref, l10n, index, unread, auth.tenants.length > 1),
+          if (atRoot)
+            _bar(context, ref, l10n, index, unread, auth.tenants.length > 1),
           Expanded(child: navigationShell),
         ],
       ),
@@ -68,34 +69,19 @@ class HomeShell extends ConsumerWidget {
             navigationShell.goBranch(i, initialLocation: i == index),
         destinations: [
           AppNavDestination(
-            icon: Icons.chat_bubble_outline_rounded,
-            selectedIcon: Icons.chat_bubble_rounded,
-            label: l10n.navChats,
+            icon: LucideIcons.layoutDashboard,
+            label: l10n.navToday,
           ),
-          AppNavDestination(
-            icon: Icons.alarm_outlined,
-            selectedIcon: Icons.alarm_rounded,
-            label: l10n.navReminders,
-            badgeCount: remindersDue,
-          ),
-          AppNavDestination(
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
-            label: l10n.navYou,
-            avatar: UserAvatar(user: auth.user, radius: 11),
-          ),
-          AppNavDestination(
-            icon: Icons.notifications_none_rounded,
-            selectedIcon: Icons.notifications_rounded,
-            label: l10n.navNotifications,
-            badgeCount: unread,
-          ),
+          AppNavDestination(icon: LucideIcons.inbox, label: l10n.navInbox),
+          AppNavDestination(icon: LucideIcons.users, label: l10n.navClients),
+          AppNavDestination(icon: LucideIcons.clock, label: l10n.navReminders),
+          AppNavDestination(icon: LucideIcons.ellipsis, label: l10n.navMore),
         ],
       ),
     );
   }
 
-  Widget _header(
+  Widget _bar(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l10n,
@@ -103,85 +89,159 @@ class HomeShell extends ConsumerWidget {
     int unreadNotifications,
     bool canSwitch,
   ) {
+    final search = LmButton(
+      icon: LucideIcons.search,
+      kind: LmButtonKind.ghost,
+      tooltip: l10n.searchGlobalTitle,
+      onPressed: () => context.push('/search'),
+    );
     switch (index) {
+      case HomeTab.today:
+        return LmPageBar(
+          title: l10n.navToday,
+          actions: [
+            search,
+            _Dotted(
+              show: unreadNotifications > 0,
+              child: LmButton(
+                icon: LucideIcons.bell,
+                kind: LmButtonKind.ghost,
+                tooltip: l10n.navNotifications,
+                onPressed: () => context.push('/notifications'),
+              ),
+            ),
+          ],
+        );
       case HomeTab.chats:
-        return TabHeader(
-          title: l10n.navChats,
-          leading: [
-            HeaderMenuButton<_ChatsMenu>(
+        return LmPageBar(
+          title: l10n.navInbox,
+          actions: [
+            search,
+            LmButton(
+              icon: LucideIcons.plus,
+              kind: LmButtonKind.ghost,
+              tooltip: l10n.chatsNewChat,
+              onPressed: () => showNewChatSheet(context),
+            ),
+            _BarMenu<_ChatsMenu>(
               tooltip: l10n.chatsMoreActions,
               items: [
-                headerMenuItem(
+                (
                   _ChatsMenu.markAllRead,
-                  Icons.done_all_rounded,
+                  LucideIcons.checkCheck,
                   l10n.markAllRead,
                 ),
-                headerMenuItem(
-                  _ChatsMenu.clients,
-                  Icons.people_alt_outlined,
-                  l10n.navClients,
-                ),
                 if (canSwitch)
-                  headerMenuItem(
+                  (
                     _ChatsMenu.switchWorkspace,
-                    Icons.swap_horiz_rounded,
+                    LucideIcons.arrowRightLeft,
                     l10n.switchTenant,
                   ),
               ],
-              onSelected: (value) => _onChatsMenu(context, ref, value),
-            ),
-          ],
-          trailing: [
-            HeaderCircleButton(
-              icon: Icons.search_rounded,
-              tooltip: l10n.searchGlobalTitle,
-              onPressed: () => context.push('/search'),
-            ),
-            HeaderCircleButton(
-              icon: Icons.add_rounded,
-              tooltip: l10n.chatsNewChat,
-              primary: true,
-              onPressed: () => showNewChatSheet(context),
+              onSelected: (value) => _onChatsMenu(ref, value),
             ),
           ],
         );
+      case HomeTab.clients:
+        return LmPageBar(title: l10n.navClients);
       case HomeTab.reminders:
-        return TabHeader(title: l10n.navReminders);
-      case HomeTab.you:
-        return TabHeader(title: l10n.navYou);
-      case HomeTab.notifications:
+        return LmPageBar(title: l10n.navReminders);
+      case HomeTab.more:
       default:
-        return TabHeader(
-          title: l10n.navNotifications,
-          trailing: [
-            // One-tap "mark all as read" while there are unread items. The
-            // controller updates state optimistically.
-            if (unreadNotifications > 0)
-              HeaderCircleButton(
-                icon: Icons.done_all_rounded,
-                tooltip: l10n.markAllRead,
-                onPressed: () => ref
-                    .read(notificationsControllerProvider.notifier)
-                    .markAllRead(),
-              ),
-          ],
-        );
+        return LmPageBar(title: l10n.navMore);
     }
   }
 
-  void _onChatsMenu(BuildContext context, WidgetRef ref, _ChatsMenu value) {
+  void _onChatsMenu(WidgetRef ref, _ChatsMenu value) {
     switch (value) {
       case _ChatsMenu.markAllRead:
         // Every loaded unread chat, here and on the server (all devices).
         ref
             .read(chatsControllerProvider(ChatFilter.all).notifier)
             .markAllRead(ref.read(lastReadStoreProvider));
-      case _ChatsMenu.clients:
-        context.push('/clients');
       case _ChatsMenu.switchWorkspace:
         ref.read(authControllerProvider.notifier).switchTenant();
     }
   }
 }
 
-enum _ChatsMenu { markAllRead, clients, switchWorkspace }
+enum _ChatsMenu { markAllRead, switchWorkspace }
+
+/// Draws the brand dot on a bar button that has something new behind it.
+class _Dotted extends StatelessWidget {
+  const _Dotted({required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!show) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        PositionedDirectional(
+          top: 10,
+          end: 10,
+          child: IgnorePointer(
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: context.lm.brandText,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A ghost bar button that opens a menu of (value, icon, label) rows.
+class _BarMenu<T> extends StatelessWidget {
+  const _BarMenu({
+    required this.tooltip,
+    required this.items,
+    required this.onSelected,
+  });
+
+  final String tooltip;
+  final List<(T, IconData, String)> items;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final lm = context.lm;
+    return PopupMenuButton<T>(
+      tooltip: tooltip,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, Insets.sm),
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        for (final (value, icon, label) in items)
+          PopupMenuItem<T>(
+            value: value,
+            child: Row(
+              children: [
+                Icon(icon, size: 16, color: lm.textMuted),
+                const SizedBox(width: 10),
+                Text(label),
+              ],
+            ),
+          ),
+      ],
+      child: SizedBox(
+        width: Controls.lg,
+        height: Controls.lg,
+        child: Icon(
+          LucideIcons.ellipsisVertical,
+          size: 18,
+          color: lm.textSecondary,
+        ),
+      ),
+    );
+  }
+}

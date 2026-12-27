@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n/arb/app_localizations.dart';
@@ -9,9 +10,47 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/notification.dart';
+import '../shared/lm.dart';
 import '../shared/skeletons.dart';
 import '../shared/widgets.dart';
 import 'notifications_controller.dart';
+
+/// Notifications as a page of its own (opened from the Today bell and from
+/// More): the page bar with "mark all as read", then the feed.
+class NotificationsPage extends ConsumerWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final unread = ref.watch(
+      notificationsControllerProvider.select((s) => s.unreadCount),
+    );
+    return Scaffold(
+      body: Column(
+        children: [
+          LmPageBar(
+            title: l10n.navNotifications,
+            onBack: () => context.pop(),
+            actions: [
+              // The controller updates state optimistically.
+              if (unread > 0)
+                LmButton(
+                  icon: LucideIcons.checkCheck,
+                  kind: LmButtonKind.ghost,
+                  tooltip: l10n.markAllRead,
+                  onPressed: () => ref
+                      .read(notificationsControllerProvider.notifier)
+                      .markAllRead(),
+                ),
+            ],
+          ),
+          const Expanded(child: NotificationsScreen()),
+        ],
+      ),
+    );
+  }
+}
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});

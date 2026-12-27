@@ -22,6 +22,7 @@ import '../data/repos/search_repo.dart';
 import '../data/repos/segments_repo.dart';
 import '../data/repos/senders_repo.dart';
 import '../data/repos/suppression_repo.dart';
+import '../data/repos/teams_repo.dart';
 import '../data/repos/templates_repo.dart';
 import '../data/repos/tenant_repo.dart';
 import '../data/session/auth_session.dart';
@@ -109,4 +110,8 @@ final permissionsRepoProvider = Provider<PermissionsRepo>(
 );
 final flowsRepoProvider = Provider<FlowsRepo>(
   (ref) => FlowsRepo(ref.watch(dioProvider)),
+);
+
+final teamsRepoProvider = Provider<TeamsRepo>(
+  (ref) => TeamsRepo(ref.watch(dioProvider)),
 );

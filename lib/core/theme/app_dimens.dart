@@ -17,18 +17,20 @@ class Insets {
   static const double huge = 48;
 }
 
-/// Corner radii. The app leans on soft, generous rounding for a premium feel.
+/// Corner radii, from the design tokens: small 6 (tags, checkboxes), medium
+/// 10 (buttons, fields, chips), large 14 (cards, sheets, dialogs).
 class Radii {
   const Radii._();
 
-  static const double sm = 10;
-  static const double md = 14;
-  static const double lg = 18;
-  static const double xl = 24;
+  static const double sm = 6;
+  static const double md = 10;
+  static const double lg = 14;
+  static const double xl = 14;
   static const double pill = 999;
 
   static const BorderRadius card = BorderRadius.all(Radius.circular(lg));
   static const BorderRadius field = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius tag = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius sheet = BorderRadius.vertical(
     top: Radius.circular(xl),
   );
@@ -47,73 +49,35 @@ class Motion {
   static const Curve standard = Curves.easeInOut;
 }
 
-/// Brand-tinted elevation. Material's default grey shadows look muddy on the
-/// warm paper surface, so shadows are tinted with deep forest at low alpha.
+/// Control heights, from the design tokens. Touch controls use [lg].
+class Controls {
+  const Controls._();
+
+  static const double sm = 32;
+  static const double md = 40;
+  static const double lg = 48;
+  static const double field = 56;
+}
+
+/// Elevation. The design system is flat: surfaces are separated by a border,
+/// and only overlays (menus, sheets, dialogs, toasts) cast a shadow.
 class Shadows {
   const Shadows._();
 
-  /// Resting elevation for cards and list surfaces.
-  static List<BoxShadow> soft(Brightness brightness) {
-    if (brightness == Brightness.dark) {
-      return const [
-        BoxShadow(
-          color: Color(0x33000000),
-          blurRadius: 16,
-          offset: Offset(0, 6),
-        ),
-      ];
-    }
-    return [
-      BoxShadow(
-        color: AppColors.deepForest.withValues(alpha: 0.06),
-        blurRadius: 18,
-        offset: const Offset(0, 8),
-      ),
-      BoxShadow(
-        color: AppColors.deepForest.withValues(alpha: 0.04),
-        blurRadius: 4,
-        offset: const Offset(0, 1),
-      ),
-    ];
-  }
+  /// Cards and list surfaces cast no shadow.
+  static List<BoxShadow> soft(Brightness brightness) => const [];
 
-  /// Upward-cast elevation for the bottom navigation dock.
-  static List<BoxShadow> dock(Brightness brightness) {
-    if (brightness == Brightness.dark) {
-      return const [
-        BoxShadow(
-          color: Color(0x40000000),
-          blurRadius: 20,
-          offset: Offset(0, -6),
-        ),
-      ];
-    }
-    return [
-      BoxShadow(
-        color: AppColors.deepForest.withValues(alpha: 0.08),
-        blurRadius: 22,
-        offset: const Offset(0, -8),
-      ),
-    ];
-  }
+  /// The tab bar casts no shadow; it has a top border.
+  static List<BoxShadow> dock(Brightness brightness) => const [];
 
-  /// Stronger elevation for floating elements (FAB, raised composer).
-  static List<BoxShadow> lifted(Brightness brightness) {
-    if (brightness == Brightness.dark) {
-      return const [
-        BoxShadow(
-          color: Color(0x4D000000),
-          blurRadius: 24,
-          offset: Offset(0, 10),
-        ),
-      ];
-    }
-    return [
-      BoxShadow(
-        color: AppColors.deepForest.withValues(alpha: 0.12),
-        blurRadius: 28,
-        offset: const Offset(0, 12),
-      ),
-    ];
-  }
+  /// The overlay shadow.
+  static List<BoxShadow> lifted(Brightness brightness) => [
+    BoxShadow(
+      color: brightness == Brightness.dark
+          ? const Color(0x8F000000)
+          : AppColors.deepForest.withValues(alpha: 0.16),
+      blurRadius: 32,
+      offset: const Offset(0, 12),
+    ),
+  ];
 }

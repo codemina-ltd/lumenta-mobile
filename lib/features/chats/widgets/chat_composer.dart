@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart' show DioMediaType;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/i18n/arb/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../shared/lm.dart';
 import '../../templates/template_picker_sheet.dart';
 import '../thread_controller.dart';
 import 'voice_recorder.dart';
@@ -219,7 +221,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _AttachOption(
-                icon: Icons.photo_library_rounded,
+                icon: LucideIcons.images,
                 color: AppColors.signal,
                 label: l10n.attachPhoto,
                 onTap: () {
@@ -228,7 +230,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 },
               ),
               _AttachOption(
-                icon: Icons.photo_camera_rounded,
+                icon: LucideIcons.camera,
                 color: AppColors.lilac,
                 label: l10n.attachCamera,
                 onTap: () {
@@ -237,7 +239,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 },
               ),
               _AttachOption(
-                icon: Icons.insert_drive_file_rounded,
+                icon: LucideIcons.file,
                 color: AppColors.amber,
                 label: l10n.attachDocument,
                 onTap: () {
@@ -246,7 +248,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 },
               ),
               _AttachOption(
-                icon: Icons.description_rounded,
+                icon: LucideIcons.fileText,
                 color: AppColors.lilac,
                 label: l10n.attachTemplate,
                 onTap: () {
@@ -306,7 +308,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             child: Row(
               children: [
                 Icon(
-                  Icons.do_not_disturb_on_outlined,
+                  LucideIcons.circleMinus,
                   size: 20,
                   color: scheme.onSurfaceVariant,
                 ),
@@ -326,59 +328,49 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       );
     }
 
+    // Outside the reply window only a template can go out. The canvas footer:
+    // what is true now, then the one action.
     if (!widget.windowOpen) {
-      return Container(
-        width: double.infinity,
+      return DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.amber.withValues(alpha: 0.12),
-          border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          color: context.lm.surface,
+          border: Border(top: BorderSide(color: context.lm.border)),
         ),
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Insets.lg,
-              vertical: Insets.md,
+            padding: const EdgeInsets.fromLTRB(
+              Insets.lg,
+              Insets.md,
+              Insets.lg,
+              Insets.lg,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (caption != null)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: caption,
                   ),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.lock_clock_rounded,
-                      size: 20,
-                      color: AppColors.amber,
-                    ),
-                    const SizedBox(width: Insets.md),
-                    Expanded(
-                      child: Text(
-                        l10n.windowClosed,
-                        style: context.text.bodySmall?.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(l10n.composerTemplateOnly, style: context.text.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.windowClosed,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.lm.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: Insets.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _openTemplateFlow,
-                    icon: const Icon(Icons.description_rounded, size: 20),
-                    label: Text(l10n.sendTemplate),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      backgroundColor: AppColors.signal,
-                      foregroundColor: AppColors.deepForest,
-                    ),
-                  ),
+                LmButton(
+                  label: l10n.sendTemplate,
+                  icon: LucideIcons.send,
+                  kind: LmButtonKind.primary,
+                  size: LmButtonSize.lg,
+                  tile: true,
+                  block: true,
+                  onPressed: _openTemplateFlow,
                 ),
               ],
             ),
@@ -437,20 +429,27 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                             ),
                           )
                         else ...[
-                          IconButton(
-                            icon: const Icon(Icons.add_rounded, size: 28),
-                            color: scheme.onSurface,
-                            tooltip: l10n.attachDocument,
-                            onPressed: _openAttachSheet,
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: Insets.sm,
+                            ),
+                            child: LmButton(
+                              icon: LucideIcons.paperclip,
+                              size: LmButtonSize.lg,
+                              tooltip: l10n.attachDocument,
+                              onPressed: _openAttachSheet,
+                            ),
                           ),
                           Expanded(
                             child: Container(
-                              constraints: const BoxConstraints(minHeight: 44),
+                              constraints: const BoxConstraints(
+                                minHeight: Controls.lg,
+                              ),
                               decoration: BoxDecoration(
-                                color: scheme.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(Radii.xl),
+                                color: context.lm.surface,
+                                borderRadius: Radii.field,
                                 border: Border.all(
-                                  color: scheme.outlineVariant,
+                                  color: context.lm.borderStrong,
                                 ),
                               ),
                               child: TextField(
@@ -477,10 +476,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                           ),
                           if (!_hasText)
                             IconButton(
-                              icon: const Icon(
-                                Icons.photo_camera_outlined,
-                                size: 26,
-                              ),
+                              icon: const Icon(LucideIcons.camera, size: 26),
                               color: scheme.onSurface,
                               tooltip: l10n.attachCamera,
                               onPressed: () => _pickImage(ImageSource.camera),
@@ -565,13 +561,13 @@ class _MicButton extends StatelessWidget {
               child: Container(
                 width: _composerActionDisc,
                 height: _composerActionDisc,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.signal,
+                decoration: BoxDecoration(
+                  borderRadius: Radii.field,
+                  color: context.lm.brand,
                 ),
-                child: const Icon(
-                  Icons.mic_rounded,
-                  color: Colors.white,
+                child: Icon(
+                  LucideIcons.mic,
+                  color: context.lm.onBrand,
                   size: 20,
                 ),
               ),
@@ -604,18 +600,14 @@ class _SendButton extends StatelessWidget {
           width: _composerActionDisc,
           height: _composerActionDisc,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: enabled
-                ? AppColors.signal
-                : context.scheme.onSurface.withValues(alpha: 0.12),
+            borderRadius: Radii.field,
+            color: enabled ? context.lm.brand : context.lm.control,
           ),
           child: IconButton(
             padding: EdgeInsets.zero,
             iconSize: 20,
-            icon: const Icon(Icons.arrow_upward_rounded),
-            color: enabled
-                ? Colors.white
-                : context.scheme.onSurface.withValues(alpha: 0.4),
+            icon: const Icon(LucideIcons.send),
+            color: enabled ? context.lm.onBrand : context.lm.textDisabled,
             onPressed: enabled ? onTap : null,
           ),
         ),
@@ -645,12 +637,12 @@ class _AttachOption extends StatelessWidget {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(Radii.md),
+          color: context.lm.neutralSurface,
+          borderRadius: Radii.field,
         ),
-        child: Icon(icon, color: color, size: 22),
+        child: Icon(icon, color: context.lm.textSecondary, size: 20),
       ),
-      title: Text(label, style: context.text.titleMedium),
+      title: Text(label, style: context.text.bodyMedium),
     );
   }
 }

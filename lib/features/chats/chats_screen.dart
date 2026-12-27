@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n/arb/app_localizations.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/conversation.dart';
 import '../../data/models/message.dart';
 import '../../data/storage/last_read_store.dart';
+import '../shared/lm.dart';
 import '../shared/skeletons.dart';
 import '../shared/widgets.dart';
 import 'chat_list_logic.dart';
@@ -108,20 +109,18 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             ),
             const Divider(),
             ListTile(
-              leading: Icon(
-                pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-              ),
+              leading: Icon(pinned ? LucideIcons.pinOff : LucideIcons.pin),
               title: Text(pinned ? l10n.chatsUnpin : l10n.chatsPin),
               onTap: () => Navigator.pop(sheetContext, _RowAction.pin),
             ),
             if (unread)
               ListTile(
-                leading: const Icon(Icons.mark_chat_read_outlined),
+                leading: const Icon(LucideIcons.checkCheck),
                 title: Text(l10n.chatsMarkRead),
                 onTap: () => Navigator.pop(sheetContext, _RowAction.markRead),
               ),
             ListTile(
-              leading: const Icon(Icons.person_outline_rounded),
+              leading: const Icon(LucideIcons.user),
               title: Text(l10n.chatsOpenProfile),
               onTap: () => Navigator.pop(sheetContext, _RowAction.profile),
             ),
@@ -221,12 +220,12 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                   ? EmptyState(
                       title: l10n.chatsNoUnreadTitle,
                       message: l10n.chatsNoUnreadBody,
-                      icon: Icons.mark_chat_read_outlined,
+                      icon: LucideIcons.checkCheck,
                     )
                   : EmptyState(
                       title: l10n.chatsEmpty,
                       message: l10n.searchClients,
-                      icon: Icons.forum_outlined,
+                      icon: LucideIcons.inbox,
                     ),
             ),
           ),
@@ -242,12 +241,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           bottom: Insets.lg + MediaQuery.paddingOf(context).bottom,
         ),
         itemCount: rows.length + (state.hasMore ? 1 : 0),
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          indent: Insets.lg + ChatRow.avatarRadius * 2 + Insets.md,
-          endIndent: Insets.lg,
-          color: context.scheme.outlineVariant,
-        ),
+        separatorBuilder: (_, _) =>
+            Divider(height: 1, color: context.lm.border),
         itemBuilder: (context, i) {
           if (i >= rows.length) {
             return const Padding(
@@ -268,11 +263,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             pinned: conv.isPinned,
             onPin: () => _togglePin(conv),
             onMore: () => _showActions(conv, unread),
-            child: ChatRow(
-              conversation: conv,
-              unreadCount: unreadBadgeCount(conv, lastRead),
-              onTap: () => context.push('/chats/${conv.clientId}'),
-              onLongPress: () => _showActions(conv, unread),
+            child: ColoredBox(
+              color: context.lm.surface,
+              child: ChatRow(
+                conversation: conv,
+                unreadCount: unreadBadgeCount(conv, lastRead),
+                onTap: () => context.push('/chats/${conv.clientId}'),
+                onLongPress: () => _showActions(conv, unread),
+              ),
             ),
           );
         },
@@ -320,14 +318,14 @@ class _SwipeActions extends StatelessWidget {
       },
       background: _SwipeBackground(
         alignment: AlignmentDirectional.centerStart,
-        color: AppColors.signalDeep,
-        icon: pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+        color: context.lm.inverse,
+        icon: pinned ? LucideIcons.pinOff : LucideIcons.pin,
         label: pinned ? l10n.chatsUnpin : l10n.chatsPin,
       ),
       secondaryBackground: _SwipeBackground(
         alignment: AlignmentDirectional.centerEnd,
-        color: context.scheme.onSurfaceVariant,
-        icon: Icons.more_horiz_rounded,
+        color: context.lm.inverse,
+        icon: LucideIcons.ellipsis,
         label: l10n.chatsMoreActions,
       ),
       child: child,
@@ -357,13 +355,12 @@ class _SwipeBackground extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 22),
+          Icon(icon, color: context.lm.onInverse, size: 20),
           const SizedBox(height: Insets.xs),
           Text(
             label,
             style: context.text.labelSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
+              color: context.lm.onInverse,
             ),
           ),
         ],
@@ -388,7 +385,7 @@ class _FilterChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.sm),
+      padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.md),
       child: Row(
         children: [
           FilterPill(
@@ -398,9 +395,8 @@ class _FilterChips extends StatelessWidget {
           ),
           const SizedBox(width: Insets.sm),
           FilterPill(
-            label: unreadCount > 0
-                ? l10n.chatsFilterUnreadCount(unreadCount)
-                : l10n.chatsFilterUnread,
+            label: l10n.chatsFilterUnread,
+            count: unreadCount > 0 ? unreadCount : null,
             selected: filter == ChatFilter.unread,
             onTap: () => onChanged(ChatFilter.unread),
           ),
@@ -410,62 +406,24 @@ class _FilterChips extends StatelessWidget {
   }
 }
 
-/// WhatsApp-style filter pill: a soft green fill when selected, an outlined
-/// capsule otherwise.
+/// A filter chip of the Inbox (`.lm-chip`), with an optional count.
 class FilterPill extends StatelessWidget {
   const FilterPill({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int? count;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final bg = selected
-        ? (isDark
-              ? AppColors.signal.withValues(alpha: 0.22)
-              : AppColors.signalTint)
-        : Colors.transparent;
-    final fg = selected
-        ? (isDark ? AppColors.signal : AppColors.deepForest)
-        : context.scheme.onSurfaceVariant;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: reduceMotion ? Duration.zero : Motion.fast,
-          curve: Motion.standard,
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(Radii.pill),
-            border: Border.all(
-              color: selected ? Colors.transparent : context.scheme.outline,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: context.text.labelLarge?.copyWith(
-              fontSize: 15,
-              color: fg,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      LmChip(label: label, selected: selected, onTap: onTap, count: count);
 }
 
 /// One conversation row: large avatar, bold name, two-line preview, time on
@@ -503,15 +461,9 @@ class ChatRow extends StatelessWidget {
     );
     final when = conv.lastMessageAtDate;
     final outbound = conv.lastMessageDirection == MessageDirection.outbound;
-    // Only non-WhatsApp channels get a badge — the API defaults the field to
-    // 'whatsapp', so gating on non-null alone would paint a glyph on every
-    // row (same rule as the bubble meta icon).
     final channel = conv.lastMessageChannelType;
-    final channelType = (channel != null && channel != 'whatsapp')
-        ? channel
-        : null;
-    final muted = context.scheme.onSurfaceVariant;
-    final timeColor = unread ? AppColors.signalDeep : muted;
+    final lm = context.lm;
+    final muted = lm.textSecondary;
 
     return InkWell(
       onTap: onTap,
@@ -519,13 +471,13 @@ class ChatRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Insets.lg,
-          vertical: Insets.md,
+          vertical: 14,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            InitialsAvatar(initials: conv.initials, radius: avatarRadius),
-            const SizedBox(width: Insets.md),
+            _Face(initials: conv.initials, channel: channel ?? 'whatsapp'),
+            const SizedBox(width: 18),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,9 +497,10 @@ class ChatRow extends StatelessWidget {
                               Directionality.of(context) == TextDirection.rtl
                               ? TextAlign.right
                               : TextAlign.left,
-                          style: context.text.titleMedium?.copyWith(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
+                          style: context.text.bodyMedium?.copyWith(
+                            fontWeight: unread
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                           ),
                         ),
                       ),
@@ -555,69 +508,47 @@ class ChatRow extends StatelessWidget {
                         const SizedBox(width: Insets.sm),
                         Text(
                           Fmt.listTimestamp(context, when),
-                          style: context.text.labelMedium?.copyWith(
-                            color: timeColor,
-                            fontWeight: unread
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                          style: context.text.bodySmall?.copyWith(
+                            color: lm.textMuted,
                           ),
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 3),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (channelType != null) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            channelIcon(channelType),
-                            size: 15,
-                            color: channelColor(channelType),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                      ],
                       if (outbound) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: DeliveryTicks(
-                            status: conv.lastMessageStatus,
-                            color: muted,
-                          ),
+                        DeliveryTicks(
+                          status: conv.lastMessageStatus,
+                          color: lm.textMuted,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                       ],
                       Expanded(
                         child: Text(
                           preview,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textDirection: Fmt.textDirectionFor(preview),
                           style: context.text.bodyMedium?.copyWith(
-                            fontSize: 15,
-                            height: 1.3,
-                            color: unread ? context.scheme.onSurface : muted,
+                            color: unread ? lm.text : muted,
                             fontWeight: unread
-                                ? FontWeight.w600
+                                ? FontWeight.w500
                                 : FontWeight.w400,
                           ),
                         ),
                       ),
-                      const SizedBox(width: Insets.sm),
-                      if (unread) UnreadBadge(count: unreadCount),
+                      if (unread) ...[
+                        const SizedBox(width: Insets.sm),
+                        UnreadBadge(count: unreadCount),
+                      ],
                       if (conv.isPinned) ...[
-                        if (unread) const SizedBox(width: Insets.xs),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Icon(
-                            Icons.push_pin_rounded,
-                            size: 16,
-                            color: muted,
-                            semanticLabel: l10n.chatsPinned,
-                          ),
+                        const SizedBox(width: Insets.xs),
+                        Icon(
+                          LucideIcons.pin,
+                          size: 14,
+                          color: lm.textMuted,
+                          semanticLabel: l10n.chatsPinned,
                         ),
                       ],
                     ],
@@ -632,6 +563,53 @@ class ChatRow extends StatelessWidget {
   }
 }
 
+/// `.lm-face`: the avatar with the channel of the last message on its
+/// bottom corner.
+class _Face extends StatelessWidget {
+  const _Face({required this.initials, required this.channel});
+
+  final String initials;
+  final String channel;
+
+  @override
+  Widget build(BuildContext context) {
+    final lm = context.lm;
+    return SizedBox(
+      width: 36,
+      height: 36,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          LmAvatar(initials: initials, size: 36),
+          PositionedDirectional(
+            bottom: -4,
+            end: -8,
+            child: Container(
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: lm.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: lm.border),
+              ),
+              child: Icon(
+                channelIcon(channel),
+                size: 11,
+                color: lm.textSecondary,
+                semanticLabel: channelLabel(
+                  AppLocalizations.of(context),
+                  channel,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// WhatsApp-style green count pill ("3", "99+").
 class UnreadBadge extends StatelessWidget {
   const UnreadBadge({super.key, required this.count});
@@ -640,31 +618,29 @@ class UnreadBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lm = context.lm;
     return Container(
       constraints: const BoxConstraints(minWidth: 20),
       height: 20,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.signal,
+        color: lm.brand,
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
-        style: const TextStyle(
-          fontSize: 12,
+        style: context.text.labelSmall?.copyWith(
           height: 1,
-          fontWeight: FontWeight.w700,
-          color: AppColors.deepForest,
+          fontWeight: FontWeight.w600,
+          color: lm.onBrand,
         ),
       ),
     );
   }
 }
 
-/// Delivery ticks for an outbound last message, mirroring the bubble meta:
-/// one tick sent, two delivered, two tinted read, error glyph failed.
-/// Unknown status (older servers) falls back to a single tick.
+/// Delivery state of the last outbound message, for the list preview.
 class DeliveryTicks extends StatelessWidget {
   const DeliveryTicks({super.key, required this.status, required this.color});
 
@@ -673,21 +649,18 @@ class DeliveryTicks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lm = context.lm;
     switch (status) {
       case MessageStatus.read:
-        return Icon(Icons.done_all_rounded, size: 16, color: AppColors.lilac);
+        return Icon(LucideIcons.checkCheck, size: 14, color: lm.brandText);
       case MessageStatus.delivered:
-        return Icon(Icons.done_all_rounded, size: 16, color: color);
+        return Icon(LucideIcons.checkCheck, size: 14, color: color);
       case MessageStatus.failed:
-        return const Icon(
-          Icons.error_outline_rounded,
-          size: 16,
-          color: AppColors.ember,
-        );
+        return Icon(LucideIcons.circleAlert, size: 14, color: lm.dangerText);
       case MessageStatus.sent:
       case MessageStatus.received:
       case null:
-        return Icon(Icons.check_rounded, size: 16, color: color);
+        return Icon(LucideIcons.check, size: 14, color: color);
     }
   }
 }

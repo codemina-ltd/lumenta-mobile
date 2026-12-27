@@ -1520,4 +1520,355 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clientDetailNameCancel => 'إلغاء';
+
+  @override
+  String get navToday => 'اليوم';
+
+  @override
+  String get navMore => 'المزيد';
+
+  @override
+  String get teamsTitle => 'الفرق';
+
+  @override
+  String get teamsNew => 'فريق جديد';
+
+  @override
+  String get teamsBack => 'العودة إلى الفرق';
+
+  @override
+  String teamsMembers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عضو',
+      many: '$count عضوًا',
+      few: '$count أعضاء',
+      two: 'عضوان',
+      one: 'عضو واحد',
+      zero: 'لا أعضاء',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsMembersOpen(int count, int open) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عضو',
+      many: '$count عضوًا',
+      few: '$count أعضاء',
+      two: 'عضوان',
+      one: 'عضو واحد',
+      zero: 'لا أعضاء',
+    );
+    return '$_temp0، $open مفتوحة';
+  }
+
+  @override
+  String get teamsNoMembers => 'لا أعضاء بعد';
+
+  @override
+  String get teamsEmptyBody => 'أضف من يعملون في هذا الفريق.';
+
+  @override
+  String get teamsEmptyTag => 'فارغ';
+
+  @override
+  String teamsNoTeamTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شخص بلا فريق',
+      many: '$count شخصًا بلا فريق',
+      few: '$count أشخاص بلا فريق',
+      two: 'شخصان بلا فريق',
+      one: 'شخص واحد بلا فريق',
+      zero: 'لا أحد بلا فريق',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamsAddToTeam => 'إضافة إلى فريق';
+
+  @override
+  String get teamsNoneTitle => 'لا فرق بعد';
+
+  @override
+  String get teamsNoneBody => 'اجمع الأشخاص تحت قائد وتابع أداء كل مجموعة.';
+
+  @override
+  String get teamsGone => 'هذا الفريق لم يعد موجودًا.';
+
+  @override
+  String teamsLedBy(String names) {
+    return 'بقيادة $names.';
+  }
+
+  @override
+  String get teamsNoLead => 'لا قائد بعد.';
+
+  @override
+  String teamsOpenChats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count محادثة مفتوحة.',
+      many: '$count محادثة مفتوحة.',
+      few: '$count محادثات مفتوحة.',
+      two: 'محادثتان مفتوحتان.',
+      one: 'محادثة مفتوحة واحدة.',
+      zero: 'لا محادثات مفتوحة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamsLead => 'قائد';
+
+  @override
+  String teamsOpen(int count) {
+    return '$count مفتوحة';
+  }
+
+  @override
+  String get teamsAddMembers => 'إضافة أعضاء';
+
+  @override
+  String get teamsMenu => 'إعادة تسمية أو حذف';
+
+  @override
+  String get teamsRename => 'إعادة تسمية';
+
+  @override
+  String get teamsDelete => 'حذف الفريق';
+
+  @override
+  String teamsMemberMore(String name) {
+    return 'المزيد لـ $name';
+  }
+
+  @override
+  String get teamsMakeLead => 'تعيين قائدًا';
+
+  @override
+  String get teamsRemoveLead => 'إزالة من القيادة';
+
+  @override
+  String get teamsMove => 'نقل إلى فريق آخر';
+
+  @override
+  String get teamsRemove => 'إزالة من الفريق';
+
+  @override
+  String get teamsNowWorking => 'يعمل';
+
+  @override
+  String get teamsNowAway => 'بعيد';
+
+  @override
+  String get teamsNowBreak => 'في استراحة';
+
+  @override
+  String get teamsNowMeeting => 'في اجتماع';
+
+  @override
+  String get teamsNowCoaching => 'في تدريب';
+
+  @override
+  String get teamsNowOffline => 'غير متصل';
+
+  @override
+  String get teamsNameLabel => 'اسم الفريق';
+
+  @override
+  String get teamsLeadLabel => 'القائد';
+
+  @override
+  String get teamsLeadNone => 'لا قائد بعد';
+
+  @override
+  String get teamsCreate => 'إنشاء الفريق';
+
+  @override
+  String get teamsCreated => 'تم إنشاء الفريق';
+
+  @override
+  String get teamsCreatedNoLead =>
+      'تم إنشاء الفريق، لكن تعذّرت إضافة القائد. أضفه من صفحة الفريق.';
+
+  @override
+  String get teamsRenameTitle => 'إعادة تسمية الفريق';
+
+  @override
+  String get teamsSave => 'حفظ';
+
+  @override
+  String teamsDeleteTitle(String team) {
+    return 'حذف $team؟';
+  }
+
+  @override
+  String get teamsDeleteBody =>
+      'يحتفظ أعضاؤه بحساباتهم ومحادثاتهم المفتوحة، ويبقون بلا فريق حتى تضيفهم إلى فريق.';
+
+  @override
+  String teamsRemoveTitle(String name, String team) {
+    return 'إزالة $name من $team؟';
+  }
+
+  @override
+  String get teamsRemoveBody => 'يحتفظ بحسابه ومحادثاته المفتوحة.';
+
+  @override
+  String get teamsRemoveConfirm => 'إزالة';
+
+  @override
+  String teamsAddTitle(String team) {
+    return 'إضافة أعضاء إلى $team';
+  }
+
+  @override
+  String get teamsAddSearch => 'ابحث بالاسم';
+
+  @override
+  String get teamsAddNone => 'الجميع في هذا الفريق بالفعل.';
+
+  @override
+  String get teamsNoResults => 'لا أحد يطابق البحث.';
+
+  @override
+  String teamsAddCount(int count) {
+    return 'إضافة $count';
+  }
+
+  @override
+  String teamsAdded(int count, String team) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أُضيف $count شخص إلى $team',
+      many: 'أُضيف $count شخصًا إلى $team',
+      few: 'أُضيف $count أشخاص إلى $team',
+      two: 'أُضيف شخصان إلى $team',
+      one: 'أُضيف شخص واحد إلى $team',
+      zero: 'لم يُضف أحد إلى $team',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsAddedSome(int done, int total) {
+    return 'أُضيف $done من $total. أعد المحاولة للباقين.';
+  }
+
+  @override
+  String get teamsPickTeam => 'الفريق';
+
+  @override
+  String teamsMoveTitle(String name) {
+    return 'نقل $name إلى';
+  }
+
+  @override
+  String teamsMoved(String name, String team) {
+    return 'تم نقل $name إلى $team';
+  }
+
+  @override
+  String teamsMovedHalf(String name, String team, String from) {
+    return 'أُضيف $name إلى $team لكنه ما زال في $from. أزله من هناك.';
+  }
+
+  @override
+  String get teamsActionFailed => 'تعذّر تنفيذ ذلك. حاول مرة أخرى.';
+
+  @override
+  String todayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شيء يحتاجك.',
+      many: '$count شيئًا يحتاجك.',
+      few: '$count أشياء تحتاجك.',
+      two: 'شيئان يحتاجانك.',
+      one: 'شيء واحد يحتاجك.',
+      zero: 'لا شيء يحتاجك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todayNothing => 'لا شيء يحتاجك الآن.';
+
+  @override
+  String todayWaiting(String name) {
+    return '$name ينتظر';
+  }
+
+  @override
+  String get todayReply => 'رد';
+
+  @override
+  String get todayOpenChat => 'فتح المحادثة';
+
+  @override
+  String get todayDone => 'تم';
+
+  @override
+  String todayDueOn(String when) {
+    return 'مستحق $when';
+  }
+
+  @override
+  String todayDueAt(String time) {
+    return 'مستحق اليوم $time';
+  }
+
+  @override
+  String todayMoreChats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count محادثة أخرى غير مقروءة',
+      many: '$count محادثة أخرى غير مقروءة',
+      few: '$count محادثات أخرى غير مقروءة',
+      two: 'محادثتان أخريان غير مقروءتين',
+      one: 'محادثة أخرى غير مقروءة',
+      zero: 'لا محادثات أخرى',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todayChatsFailed =>
+      'تعذّر تحميل المحادثات غير المقروءة. اسحب للأسفل للمحاولة مجددًا.';
+
+  @override
+  String get todayRemindersFailed =>
+      'تعذّر تحميل التذكيرات. اسحب للأسفل للمحاولة مجددًا.';
+
+  @override
+  String remindersMarkDone(String title) {
+    return 'تم: $title';
+  }
+
+  @override
+  String get remindersNoClient => 'بلا عميل';
+
+  @override
+  String get moreNotificationsSubtitle => 'التنبيهات والإشارات';
+
+  @override
+  String get moreTeamsSubtitle => 'أعضاء كل فريق وما لديهم';
+
+  @override
+  String moreUnread(int count) {
+    return '$count جديد';
+  }
+
+  @override
+  String get composerTemplateOnly => 'يمكن إرسال قالب فقط الآن';
 }

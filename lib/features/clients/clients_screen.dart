@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,24 +9,13 @@ import '../../core/i18n/arb/app_localizations.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../shared/live_call_badge.dart';
+import '../shared/lm.dart';
 import '../shared/skeletons.dart';
 import '../shared/widgets.dart';
 import 'clients_controller.dart';
 
 /// Standalone clients directory (root route `/clients`): the list under its
 /// own app bar, since it no longer lives in the tab shell.
-class ClientsPage extends StatelessWidget {
-  const ClientsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).navClients)),
-      body: const ClientsScreen(),
-    );
-  }
-}
-
 class ClientsScreen extends ConsumerStatefulWidget {
   const ClientsScreen({super.key});
 
@@ -76,7 +66,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Insets.lg,
-            Insets.sm,
+            0,
             Insets.lg,
             Insets.md,
           ),
@@ -86,12 +76,12 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: l10n.searchClients,
-              prefixIcon: const Icon(Icons.search_rounded),
+              prefixIcon: const Icon(LucideIcons.search),
               isDense: true,
               suffixIcon: _searchCtrl.text.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20),
+                      icon: const Icon(LucideIcons.x, size: 20),
                       onPressed: () {
                         _searchCtrl.clear();
                         _onSearchChanged('');
@@ -115,7 +105,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                 return EmptyState(
                   title: l10n.clientsEmpty,
                   message: l10n.searchClients,
-                  icon: Icons.people_alt_outlined,
+                  icon: LucideIcons.users,
                 );
               }
               return RefreshIndicator(
@@ -124,12 +114,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                   controller: _scroll,
                   padding: const EdgeInsets.only(bottom: Insets.lg),
                   itemCount: state.items.length + (state.hasMore ? 1 : 0),
-                  separatorBuilder: (_, _) => Divider(
-                    height: 1,
-                    indent: 76,
-                    endIndent: Insets.lg,
-                    color: context.scheme.outlineVariant,
-                  ),
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: context.lm.border),
                   itemBuilder: (context, i) {
                     if (i >= state.items.length) {
                       return const _LoadingMore();
@@ -170,49 +156,48 @@ class _ClientRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Insets.lg,
-          vertical: Insets.md,
-        ),
-        child: Row(
-          children: [
-            InitialsAvatar(initials: initials),
-            const SizedBox(width: Insets.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.titleMedium,
-                  ),
-                  if (phone != null) ...[
-                    const SizedBox(height: 2),
+    final lm = context.lm;
+    return Material(
+      color: lm.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Insets.lg,
+            vertical: 14,
+          ),
+          child: Row(
+            children: [
+              LmAvatar(initials: initials),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      phone!,
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.scheme.onSurfaceVariant,
-                        fontFeatures: const [],
-                        letterSpacing: 0.2,
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (phone != null)
+                      Text(
+                        phone!,
+                        textDirection: TextDirection.ltr,
+                        style: AppTheme.monoStyle.copyWith(
+                          color: lm.textSecondary,
+                        ),
+                      ),
+                    LiveCallBadge(clientId: clientId),
                   ],
-                  LiveCallBadge(clientId: clientId),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: Insets.sm),
-            Icon(
-              Icons.chat_bubble_outline_rounded,
-              size: 20,
-              color: context.scheme.onSurfaceVariant,
-            ),
-          ],
+              const SizedBox(width: Insets.sm),
+              Icon(LucideIcons.messageSquare, size: 16, color: lm.textMuted),
+            ],
+          ),
         ),
       ),
     );
