@@ -3366,6 +3366,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only a template can be sent now'**
   String get composerTemplateOnly;
+
+  /// No description provided for @teamsUnknownMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get teamsUnknownMember;
+
+  /// No description provided for @reminderPriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High priority'**
+  String get reminderPriorityHigh;
 }
 
 class _AppLocalizationsDelegate

@@ -1871,4 +1871,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get composerTemplateOnly => 'يمكن إرسال قالب فقط الآن';
+
+  @override
+  String get teamsUnknownMember => 'عضو';
+
+  @override
+  String get reminderPriorityHigh => 'أولوية عالية';
 }

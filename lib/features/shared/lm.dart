@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -213,10 +214,13 @@ class LmTag extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            maxLines: 1,
-            style: context.text.labelSmall?.copyWith(color: fg),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelSmall?.copyWith(color: fg),
+            ),
           ),
         ],
       ),
@@ -354,12 +358,13 @@ class LmCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: children,
     );
-    return Container(
+    // A Material, so rows inside it show their press state on the card.
+    return Material(
+      color: lm.surface,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: lm.surface,
-        border: Border.all(color: lm.border),
+      shape: RoundedRectangleBorder(
         borderRadius: Radii.card,
+        side: BorderSide(color: lm.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -771,51 +776,57 @@ class LmPageBar extends StatelessWidget implements PreferredSizeWidget {
     final style = sectionTitle
         ? context.text.titleLarge
         : context.text.headlineSmall;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Insets.lg,
-          Insets.lg,
-          Insets.lg,
-          Insets.md,
-        ),
-        // One height for every bar, with or without buttons.
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Controls.lg),
-          child: Row(
-            children: [
-              if (onBack != null) ...[
-                LmButton(
-                  icon: Directionality.of(context) == TextDirection.rtl
-                      ? LucideIcons.chevronRight
-                      : LucideIcons.chevronLeft,
-                  kind: LmButtonKind.ghost,
-                  tooltip:
-                      backTooltip ??
-                      MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: onBack,
-                ),
-                const SizedBox(width: Insets.sm),
-              ],
-              Expanded(
-                child:
-                    titleWidget ??
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: style,
+    // The bar stands in for an AppBar, so it also sets the status-bar icons
+    // to suit the theme.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Insets.lg,
+            Insets.lg,
+            Insets.lg,
+            Insets.md,
+          ),
+          // One height for every bar, with or without buttons.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Controls.lg),
+            child: Row(
+              children: [
+                if (onBack != null) ...[
+                  LmButton(
+                    icon: Directionality.of(context) == TextDirection.rtl
+                        ? LucideIcons.chevronRight
+                        : LucideIcons.chevronLeft,
+                    kind: LmButtonKind.ghost,
+                    tooltip:
+                        backTooltip ??
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: onBack,
+                  ),
+                  const SizedBox(width: Insets.sm),
+                ],
+                Expanded(
+                  child:
+                      titleWidget ??
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
                       ),
-                    ),
-              ),
-              for (final action in actions) ...[
-                const SizedBox(width: Insets.sm),
-                action,
+                ),
+                for (final action in actions) ...[
+                  const SizedBox(width: Insets.sm),
+                  action,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

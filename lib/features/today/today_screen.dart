@@ -74,12 +74,18 @@ class TodayScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
         children: [
-          Text(
-            total == 0 ? l10n.todayNothing : l10n.todayCount(total),
-            style: context.text.bodyMedium?.copyWith(color: lm.textSecondary),
-          ),
+          // With one source missing the count would be wrong, so say nothing.
+          if (total > 0 || !(chatsFailed || remindersFailed))
+            Padding(
+              padding: const EdgeInsets.only(bottom: Insets.lg),
+              child: Text(
+                total == 0 ? l10n.todayNothing : l10n.todayCount(total),
+                style: context.text.bodyMedium?.copyWith(
+                  color: lm.textSecondary,
+                ),
+              ),
+            ),
           if (rows.isNotEmpty) ...[
-            const SizedBox(height: Insets.lg),
             LmCard(
               children: [
                 for (final (i, row) in rows.indexed)
@@ -108,7 +114,7 @@ class TodayScreen extends ConsumerWidget {
             ),
           ],
           if (chatsFailed || remindersFailed) ...[
-            const SizedBox(height: Insets.lg),
+            if (rows.isNotEmpty) const SizedBox(height: Insets.lg),
             LmAlert(
               icon: LucideIcons.circleAlert,
               tone: LmTone.warning,

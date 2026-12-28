@@ -89,9 +89,8 @@ Client, Details, Locked, Reminders, Teams, Team) and its design system
 
 ## Verification
 
-- `flutter analyze`: no errors or warnings. 93 infos, all the pre-existing kind
-  (88 before; the 5 new ones are the `material.dart` deprecation info on new
-  files).
+- `flutter analyze`: no errors or warnings. 94 infos, all deprecation notices of
+  kinds the repo already had (88 before).
 - `flutter test`: 129 pass (118 existing + 11 new for team rules and screens).
 - iOS simulator (iPhone 17), with a temporary entry point that answered API
   calls with invented sample data (login is reCAPTCHA-gated; the entry point
@@ -103,6 +102,41 @@ Client, Details, Locked, Reminders, Teams, Team) and its design system
 reminder, create/rename/delete a team, add/move/remove a member, pin, mark
 read); the team sheets and menus on a device (they are covered only by
 analysis); Notifications with items; French; Android; push deep links.
+
+## Independent review
+
+A separate agent reviewed `636ffc7`. Routing, deep links, the ARB files, RTL,
+permission gating and "earlier actions still reachable" came back clean. Fixed
+in the follow-up commit:
+
+- Opening a chat from Today on a fresh launch left its row "waiting": the read
+  sync now re-reads whichever chat lists exist.
+- Teams reads were kept for the whole session (stale "Working/Away", counts):
+  the four providers are now dropped when no screen shows them.
+- The add-members and move sheets overflowed behind the keyboard: both scroll.
+- Team changes used the widget's `ref` after an await (throws if the screen was
+  left mid-request): they now go through the provider container.
+- Reminders: the "more" button is back (snooze was long-press only), rows show
+  date and time when not due today, and the high-priority flag.
+- Cards and Inbox rows show their press state again (`LmCard` is a Material).
+- French "1 conversation en cours." for zero; `LmTag` truncates; members whose
+  name is unknown show "Member", not a user id; Today drops the "nothing needs
+  you" line when a source failed; back buttons fall back to a tab when there is
+  nothing to pop; the page bar sets the status-bar icon colour.
+
+Left as is:
+
+- `GET /reminders/summary` is still requested on refresh though the tab badge
+  that used it is gone (a failure there fails the Reminders and Today lists).
+- Chips and small buttons are 32pt tall, tags do not grow with text scale.
+- Unused strings (`navChats`, `navYou`, `chatsFilterUnreadCount`,
+  `youClientsSubtitle`, `youAccount`), a few stale comments,
+  `ChatRow.avatarRadius`, `Shadows.dock`, `assets/images/chat_wallpaper.png`.
+- Pre-existing: "Open chat" on the client page pops when it can, so from
+  Notifications it returns to the list.
+
+The review fixes were checked by `flutter analyze` and `flutter test` only; the
+simulator was not run again after them.
 
 ## Follow-ups
 

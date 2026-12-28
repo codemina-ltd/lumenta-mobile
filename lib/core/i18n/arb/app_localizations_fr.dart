@@ -1625,6 +1625,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: '$count conversations en cours.',
       one: '1 conversation en cours.',
+      zero: 'Aucune conversation en cours.',
     );
     return '$_temp0';
   }
@@ -1866,4 +1867,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get composerTemplateOnly =>
       'Seul un modèle peut être envoyé pour l\'instant';
+
+  @override
+  String get teamsUnknownMember => 'Membre';
+
+  @override
+  String get reminderPriorityHigh => 'Priorité haute';
 }

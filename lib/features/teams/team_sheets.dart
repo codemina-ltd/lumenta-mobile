@@ -24,18 +24,28 @@ Future<bool> _change(
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
+  final repo = ref.read(teamsRepoProvider);
+  final reread = _rereadTeams(context);
   try {
-    await action(ref.read(teamsRepoProvider));
-    ref.invalidate(teamsProvider);
+    await action(repo);
+    reread();
     if (done != null) {
       messenger.showSnackBar(SnackBar(content: Text(done)));
     }
     return true;
   } catch (_) {
-    ref.invalidate(teamsProvider);
+    reread();
     messenger.showSnackBar(SnackBar(content: Text(l10n.teamsActionFailed)));
     return false;
   }
+}
+
+/// A "read the teams again" call that is safe after an await: it goes through
+/// the provider container, not the widget's ref, which may be gone by then
+/// (the person can leave the screen while the request is in flight).
+VoidCallback _rereadTeams(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  return () => container.invalidate(teamsProvider);
 }
 
 Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) =>
@@ -69,38 +79,41 @@ class _SheetFrame extends StatelessWidget {
         right: Insets.xxl,
         bottom: MediaQuery.viewInsetsOf(context).bottom + Insets.lg,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: context.text.titleLarge),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              subtitle!,
-              style: context.text.bodyMedium?.copyWith(
-                color: context.lm.textSecondary,
+      // Scrolls when the keyboard leaves less room than the content needs.
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: context.text.titleLarge),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle!,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.lm.textSecondary,
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: Insets.lg),
-          ...content,
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: Insets.xxl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                for (final (i, a) in actions.indexed) ...[
-                  if (i > 0) const SizedBox(width: Insets.sm),
-                  a,
+            ],
+            const SizedBox(height: Insets.lg),
+            ...content,
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: Insets.xxl),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  for (final (i, a) in actions.indexed) ...[
+                    if (i > 0) const SizedBox(width: Insets.sm),
+                    a,
+                  ],
                 ],
-              ],
-            ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -166,20 +179,21 @@ Future<void> showNewTeamSheet(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final repo = ref.read(teamsRepoProvider);
+  final reread = _rereadTeams(context);
   try {
     final team = await repo.create(name);
     if (leadId != null) {
       try {
         await repo.addMember(team.id, leadId, isLead: true);
       } catch (_) {
-        ref.invalidate(teamsProvider);
+        reread();
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.teamsCreatedNoLead)),
         );
         return;
       }
     }
-    ref.invalidate(teamsProvider);
+    reread();
     messenger.showSnackBar(SnackBar(content: Text(l10n.teamsCreated)));
   } catch (_) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.teamsActionFailed)));
@@ -288,6 +302,7 @@ Future<void> showAddMembersSheet(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final repo = ref.read(teamsRepoProvider);
+  final reread = _rereadTeams(context);
   var done = 0;
   for (final id in userIds) {
     try {
@@ -297,7 +312,7 @@ Future<void> showAddMembersSheet(
       break;
     }
   }
-  ref.invalidate(teamsProvider);
+  reread();
   messenger.showSnackBar(
     SnackBar(
       content: Text(
@@ -399,7 +414,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
         ),
         const SizedBox(height: Insets.md),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 320),
+          constraints: const BoxConstraints(maxHeight: 240),
           child: candidates.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: Insets.lg),
@@ -662,30 +677,32 @@ Future<void> showMemberMenu(
       final target = await showModalBottomSheet<Team>(
         context: context,
         builder: (sheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.xxl,
-                  0,
-                  Insets.xxl,
-                  Insets.sm,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Insets.xxl,
+                    0,
+                    Insets.xxl,
+                    Insets.sm,
+                  ),
+                  child: Text(
+                    l10n.teamsMoveTitle(name),
+                    style: sheet.text.titleLarge,
+                  ),
                 ),
-                child: Text(
-                  l10n.teamsMoveTitle(name),
-                  style: sheet.text.titleLarge,
-                ),
-              ),
-              for (final t in others)
-                _MenuRow(
-                  icon: LucideIcons.users,
-                  label: t.name,
-                  onTap: () => Navigator.pop(sheet, t),
-                ),
-              const SizedBox(height: Insets.sm),
-            ],
+                for (final t in others)
+                  _MenuRow(
+                    icon: LucideIcons.users,
+                    label: t.name,
+                    onTap: () => Navigator.pop(sheet, t),
+                  ),
+                const SizedBox(height: Insets.sm),
+              ],
+            ),
           ),
         ),
       );
@@ -728,6 +745,7 @@ Future<void> _move(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final repo = ref.read(teamsRepoProvider);
+  final reread = _rereadTeams(context);
   try {
     await repo.addMember(to.id, member.userId, isLead: member.isLead);
   } catch (_) {
@@ -744,6 +762,6 @@ Future<void> _move(
       SnackBar(content: Text(l10n.teamsMovedHalf(name, to.name, from.name))),
     );
   } finally {
-    ref.invalidate(teamsProvider);
+    reread();
   }
 }

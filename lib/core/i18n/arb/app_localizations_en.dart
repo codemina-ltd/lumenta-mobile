@@ -1843,4 +1843,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get composerTemplateOnly => 'Only a template can be sent now';
+
+  @override
+  String get teamsUnknownMember => 'Member';
+
+  @override
+  String get reminderPriorityHigh => 'High priority';
 }

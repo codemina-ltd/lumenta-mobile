@@ -155,9 +155,21 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       ref.read(chatsControllerProvider(ChatFilter.all).notifier).markRead([id]);
       return;
     }
+    // No "All" list is alive (the app opens on Today, which reads only the
+    // unread list): tell the server, then re-read the lists that do exist so
+    // the row stops showing as waiting.
+    final container = ProviderScope.containerOf(context, listen: false);
     ref
         .read(messagesRepoProvider)
         .markConversationsRead([id])
+        .then((_) {
+          for (final filter in ChatFilter.values) {
+            final provider = chatsControllerProvider(filter);
+            if (container.exists(provider)) {
+              container.read(provider.notifier).refresh();
+            }
+          }
+        })
         .catchError((_) {});
   }
 

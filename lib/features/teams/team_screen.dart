@@ -40,7 +40,10 @@ class TeamScreen extends ConsumerWidget {
       ref.invalidate(memberOpenChatsProvider);
       ref.invalidate(memberNowProvider);
       ref.invalidate(teamsProvider);
-      await ref.read(teamsProvider.future);
+      // A failed re-read shows in the list itself; nothing to rethrow.
+      try {
+        await ref.read(teamsProvider.future);
+      } catch (_) {}
     }
 
     final found = team;
@@ -61,7 +64,9 @@ class TeamScreen extends ConsumerWidget {
                   ref,
                   team: found,
                   names: names,
-                  onDeleted: () => context.pop(),
+                  onDeleted: () {
+                    if (context.mounted) context.pop();
+                  },
                 ),
               ),
           ],
@@ -121,7 +126,7 @@ class _TeamBody extends ConsumerWidget {
     final members = orderedMembers(team, names);
     final leads = [
       for (final m in members)
-        if (m.isLead) names[m.userId] ?? m.userId,
+        if (m.isLead) names[m.userId] ?? l10n.teamsUnknownMember,
     ];
     final total = teamOpenChats(team, open);
     final summary = [
@@ -170,7 +175,7 @@ class _TeamBody extends ConsumerWidget {
           children: [
             for (final (i, m) in members.indexed)
               _MemberRow(
-                name: names[m.userId] ?? m.userId,
+                name: names[m.userId] ?? l10n.teamsUnknownMember,
                 isLead: m.isLead,
                 first: i == 0,
                 state: now == null ? null : nowStateOf(now![m.userId], at),
@@ -183,7 +188,7 @@ class _TeamBody extends ConsumerWidget {
                         team: team,
                         teams: teams,
                         member: m,
-                        name: names[m.userId] ?? m.userId,
+                        name: names[m.userId] ?? l10n.teamsUnknownMember,
                       )
                     : null,
               ),

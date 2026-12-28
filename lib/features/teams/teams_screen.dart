@@ -30,7 +30,10 @@ class TeamsScreen extends ConsumerWidget {
       ref.invalidate(memberOpenChatsProvider);
       ref.invalidate(teamPeopleProvider);
       ref.invalidate(teamsProvider);
-      await ref.read(teamsProvider.future);
+      // A failed re-read shows in the list itself; nothing to rethrow.
+      try {
+        await ref.read(teamsProvider.future);
+      } catch (_) {}
     }
 
     return Column(

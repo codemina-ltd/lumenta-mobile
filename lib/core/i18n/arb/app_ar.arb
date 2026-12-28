@@ -648,5 +648,7 @@
   "moreTeamsSubtitle": "أعضاء كل فريق وما لديهم",
   "moreUnread": "{count} جديد",
   "@moreUnread": {"placeholders": {"count": {"type": "int"}}},
-  "composerTemplateOnly": "يمكن إرسال قالب فقط الآن"
+  "composerTemplateOnly": "يمكن إرسال قالب فقط الآن",
+  "teamsUnknownMember": "عضو",
+  "reminderPriorityHigh": "أولوية عالية"
 }

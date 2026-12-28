@@ -263,7 +263,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             pinned: conv.isPinned,
             onPin: () => _togglePin(conv),
             onMore: () => _showActions(conv, unread),
-            child: ColoredBox(
+            child: Material(
               color: context.lm.surface,
               child: ChatRow(
                 conversation: conv,

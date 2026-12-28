@@ -56,13 +56,17 @@ final teamAccessProvider = Provider<TeamAccess>(
 );
 
 /// The workspace's teams. Re-read after every change with `ref.invalidate`.
-final teamsProvider = FutureProvider<List<Team>>((ref) async {
+/// Like the three reads below it is dropped when no screen shows it, so
+/// coming back to Teams reads it again.
+final teamsProvider = FutureProvider.autoDispose<List<Team>>((ref) async {
   ref.watch(authControllerProvider.select((s) => s.activeTenantId));
   return ref.watch(teamsRepoProvider).list();
 });
 
 /// Everyone in the workspace, for names and for the pickers.
-final teamPeopleProvider = FutureProvider<List<TenantMemberLite>>((ref) async {
+final teamPeopleProvider = FutureProvider.autoDispose<List<TenantMemberLite>>((
+  ref,
+) async {
   final tenantId = ref.watch(
     authControllerProvider.select((s) => s.activeTenantId),
   );
@@ -72,7 +76,9 @@ final teamPeopleProvider = FutureProvider<List<TenantMemberLite>>((ref) async {
 
 /// Open chats per member. A failure reads as "no counts", so the screens
 /// still show the teams.
-final memberOpenChatsProvider = FutureProvider<Map<String, int>?>((ref) async {
+final memberOpenChatsProvider = FutureProvider.autoDispose<Map<String, int>?>((
+  ref,
+) async {
   final tenantId = ref.watch(
     authControllerProvider.select((s) => s.activeTenantId),
   );
@@ -86,7 +92,9 @@ final memberOpenChatsProvider = FutureProvider<Map<String, int>?>((ref) async {
 
 /// What each member is doing now. Null when the signed-in member may not
 /// see agent status, or the read failed; the status line is then left out.
-final memberNowProvider = FutureProvider<Map<String, MemberNow>?>((ref) async {
+final memberNowProvider = FutureProvider.autoDispose<Map<String, MemberNow>?>((
+  ref,
+) async {
   ref.watch(authControllerProvider.select((s) => s.activeTenantId));
   if (!ref.watch(teamAccessProvider).agentStatus) return null;
   try {

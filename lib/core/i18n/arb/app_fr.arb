@@ -570,7 +570,7 @@
   "teamsLedBy": "Dirigée par {names}.",
   "@teamsLedBy": {"placeholders": {"names": {"type": "String"}}},
   "teamsNoLead": "Pas encore de responsable.",
-  "teamsOpenChats": "{count, plural, one{1 conversation en cours.} other{{count} conversations en cours.}}",
+  "teamsOpenChats": "{count, plural, =0{Aucune conversation en cours.} one{1 conversation en cours.} other{{count} conversations en cours.}}",
   "@teamsOpenChats": {"placeholders": {"count": {"type": "int"}}},
   "teamsLead": "Responsable",
   "teamsOpen": "{count} en cours",
@@ -648,5 +648,7 @@
   "moreTeamsSubtitle": "Qui est dans chaque équipe et ce qu'ils traitent",
   "moreUnread": "{count} nouvelles",
   "@moreUnread": {"placeholders": {"count": {"type": "int"}}},
-  "composerTemplateOnly": "Seul un modèle peut être envoyé pour l'instant"
+  "composerTemplateOnly": "Seul un modèle peut être envoyé pour l'instant",
+  "teamsUnknownMember": "Membre",
+  "reminderPriorityHigh": "Priorité haute"
 }

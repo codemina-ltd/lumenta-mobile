@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n/arb/app_localizations.dart';
 import '../../core/theme/app_dimens.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/models/reminder.dart';
 import '../shared/lm.dart';
 import '../shared/skeletons.dart';
@@ -216,9 +218,12 @@ class _ReminderTile extends StatelessWidget {
     final now = DateTime.now();
     final sameDay =
         due.year == now.year && due.month == now.month && due.day == now.day;
-    if (sameDay) return DateFormat.jm(locale).format(due);
-    if (due.isBefore(now)) return Fmt.listTimestamp(context, due);
-    return DateFormat.MMMd(locale).format(due);
+    final time = DateFormat.jm(locale).format(due);
+    if (sameDay) return time;
+    final day = due.isBefore(now)
+        ? Fmt.listTimestamp(context, due)
+        : DateFormat.MMMd(locale).format(due);
+    return '$day, $time';
   }
 
   @override
@@ -232,7 +237,7 @@ class _ReminderTile extends StatelessWidget {
       gap: 2,
       padding: const EdgeInsetsDirectional.only(
         start: Insets.xs,
-        end: Insets.lg,
+        end: Insets.xs,
         top: Insets.xs,
         bottom: Insets.xs,
       ),
@@ -249,7 +254,35 @@ class _ReminderTile extends StatelessWidget {
                   ? l10n.remindersNoClient
                   : l10n.reminderOpenConversation),
       ),
-      trailing: LmTag(_when(context), tone: tone, dot: tone != LmTone.neutral),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (reminder.priority == ReminderPriority.high) ...[
+            Icon(
+              LucideIcons.flag,
+              size: 14,
+              color: context.lm.dangerText,
+              semanticLabel: l10n.reminderPriorityHigh,
+            ),
+            const SizedBox(width: Insets.sm),
+          ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: LmTag(
+              _when(context),
+              tone: tone,
+              dot: tone != LmTone.neutral,
+            ),
+          ),
+          // Snooze and the other actions, one tap away.
+          LmButton(
+            icon: LucideIcons.ellipsis,
+            kind: LmButtonKind.ghost,
+            tooltip: l10n.reminderActions,
+            onPressed: onActions,
+          ),
+        ],
+      ),
     );
   }
 }

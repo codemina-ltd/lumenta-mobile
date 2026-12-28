@@ -31,7 +31,8 @@ class NotificationsPage extends ConsumerWidget {
         children: [
           LmPageBar(
             title: l10n.navNotifications,
-            onBack: () => context.pop(),
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/today'),
             actions: [
               // The controller updates state optimistically.
               if (unread > 0)

@@ -668,5 +668,7 @@
   "moreTeamsSubtitle": "Who is in each team and what they hold",
   "moreUnread": "{count} new",
   "@moreUnread": {"placeholders": {"count": {"type": "int"}}},
-  "composerTemplateOnly": "Only a template can be sent now"
+  "composerTemplateOnly": "Only a template can be sent now",
+  "teamsUnknownMember": "Member",
+  "reminderPriorityHigh": "High priority"
 }

@@ -558,7 +558,11 @@ class _LoadingScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        LmPageBar(title: title, onBack: () => context.pop()),
+        LmPageBar(
+          title: title,
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go('/clients'),
+        ),
         const Expanded(child: SkeletonList(count: 4)),
       ],
     );
@@ -579,7 +583,11 @@ class _ErrorScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        LmPageBar(title: title, onBack: () => context.pop()),
+        LmPageBar(
+          title: title,
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go('/clients'),
+        ),
         Expanded(
           child: ErrorRetry(message: message, onRetry: onRetry),
         ),
