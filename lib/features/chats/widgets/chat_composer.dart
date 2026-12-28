@@ -80,6 +80,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     super.initState();
     _recorder.addListener(_onRecorderChanged);
     widget.draftRequest?.addListener(_takeDraft);
+    // A text handed over before this composer was on screen.
+    _takeDraft();
     _controller.addListener(() {
       final text = _controller.text;
       final has = text.trim().isNotEmpty;
@@ -107,9 +109,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final text = widget.draftRequest?.value;
     if (text == null) return;
     widget.draftRequest!.value = null;
+    // Words already being typed are kept: the returned text goes after them.
+    final current = _controller.text.trim();
+    final merged = current.isEmpty ? text : '$current\n$text';
     _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+      text: merged,
+      selection: TextSelection.collapsed(offset: merged.length),
     );
     _focus.requestFocus();
   }

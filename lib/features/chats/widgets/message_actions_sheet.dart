@@ -115,6 +115,7 @@ class MessageActionSet {
     Message message, {
     required Map<String, bool>? permissions,
     MessageActionsHost host = const MessageActionsHost(),
+    bool unsentTypedText = false,
   }) {
     final text = messageActionText(message);
     // Optimistic bubbles carry a synthetic `temp_` id the API doesn't know.
@@ -131,10 +132,14 @@ class MessageActionSet {
         !message.isOutbound &&
         !message.isDeleted &&
         isWhatsApp;
-    // Sending again needs the words and somewhere to send them: a plain text
-    // on a thread with an open WhatsApp composer.
+    // Sending again needs the words and somewhere to send them: a text the
+    // member typed that never reached the server ([unsentTypedText], which
+    // the thread controller knows; a template's bubble is a text row too), on
+    // a thread with an open WhatsApp composer.
     final canResend =
         notSent &&
+        unsentTypedText &&
+        !isPersisted &&
         message.messageType == MessageType.text &&
         text != null &&
         host.retryTo != null &&
@@ -177,7 +182,8 @@ class MessageActionSet {
       // A bubble that never reached the server is only on this phone.
       canDiscard: notSent && !isPersisted,
       canSendTemplate: closed && host.onSendTemplate != null,
-      showDelivery: message.isOutbound && isPersisted && !notSent,
+      showDelivery:
+          message.isOutbound && isPersisted && !notSent && !message.isDeleted,
     );
   }
 
@@ -237,6 +243,9 @@ Future<void> showMessageActions(
     message,
     permissions: permissions,
     host: host,
+    unsentTypedText: ref
+        .read(threadControllerProvider(threadKey).notifier)
+        .isUnsentTypedText(message.id),
   );
   if (set.isEmpty) return;
   final text = set.text;
@@ -298,14 +307,15 @@ Future<void> showMessageActions(
       unawaited(
         ref
             .read(threadControllerProvider(threadKey).notifier)
-            .retryText(message.id, host.retryTo!),
+            .retryText(message.id, host.retryTo!, text!),
       );
       host.onSent?.call();
     case _MessageAction.editAgain:
+      // The composer takes the words first; only then does the bubble go.
+      host.onEditAgain!(text!);
       ref
           .read(threadControllerProvider(threadKey).notifier)
           .discardUnsent(message.id);
-      host.onEditAgain!(text!);
     case _MessageAction.discard:
       ref
           .read(threadControllerProvider(threadKey).notifier)
@@ -408,7 +418,10 @@ class MessageActionsSheet extends StatelessWidget {
       if (a.canCopy && (media || notSent))
         _ActionRow(
           icon: LucideIcons.copy,
-          label: media ? l10n.messageActionCopyCaption : l10n.messageActionCopy,
+          // A voice note's words are its transcription, not a caption.
+          label: message.mediaCaption != null
+              ? l10n.messageActionCopyCaption
+              : l10n.messageActionCopy,
           onTap: () => pick(_MessageAction.copy),
         ),
       if (a.canCreateReminder)
@@ -474,8 +487,8 @@ class MessageActionsSheet extends StatelessWidget {
                   onTap: () => Navigator.pop(context),
                   customBorder: const StadiumBorder(),
                   child: SizedBox(
-                    width: 72,
-                    height: 24,
+                    width: 96,
+                    height: 32,
                     child: Center(
                       child: Container(
                         width: 36,
@@ -490,7 +503,6 @@ class MessageActionsSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: Insets.sm),
             if (notSent)
               _Section(
                 child: _Why(
@@ -587,7 +599,9 @@ class MessageActionsSheet extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.pop(context),
-            child: _LiftedMessage(message: message, text: a.text),
+            child: ExcludeSemantics(
+              child: _LiftedMessage(message: message, text: a.text),
+            ),
           ),
           Flexible(
             child: Semantics(
@@ -639,6 +653,14 @@ class _LiftedMessage extends StatelessWidget {
         : (text ?? (preview.isEmpty ? '…' : preview));
     final time = Fmt.timeOfDay(context, message.createdAtDate);
     final metaColor = bad ? lm.dangerText : lm.textSecondary;
+    // The sheet below must stay usable: on a short screen (landscape) or at
+    // large text sizes the message is cut shorter.
+    final media = MediaQuery.of(context);
+    final maxLines = media.size.height < 500
+        ? 1
+        : media.textScaler.scale(10) > 13
+        ? 3
+        : 6;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.md),
@@ -666,7 +688,7 @@ class _LiftedMessage extends StatelessWidget {
                 children: [
                   Text(
                     shown,
-                    maxLines: 6,
+                    maxLines: maxLines,
                     overflow: TextOverflow.ellipsis,
                     textDirection: Fmt.textDirectionFor(shown),
                     style: context.text.bodyLarge?.copyWith(color: lm.text),

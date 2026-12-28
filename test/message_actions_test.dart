@@ -39,8 +39,18 @@ MessageActionsHost _waHost({bool windowOpen = true}) => MessageActionsHost(
   onSendTemplate: () {},
 );
 
-Widget _sheet(Message message, MessageActionsHost host, {Locale? locale}) {
-  final set = MessageActionSet.of(message, permissions: _all, host: host);
+Widget _sheet(
+  Message message,
+  MessageActionsHost host, {
+  Locale? locale,
+  bool unsentTypedText = false,
+}) {
+  final set = MessageActionSet.of(
+    message,
+    permissions: _all,
+    host: host,
+    unsentTypedText: unsentTypedText,
+  );
   return MaterialApp(
     theme: AppTheme.light,
     locale: locale,
@@ -130,6 +140,7 @@ void main() {
           ),
           permissions: _all,
           host: _waHost(),
+          unsentTypedText: true,
         );
         expect(set.mode, MessageActionsMode.notSent);
         expect(set.canTryAgain, isTrue);
@@ -145,7 +156,8 @@ void main() {
       },
     );
 
-    test('a failed row the server holds is deleted there, not dropped', () {
+    test('a failed row the server holds is never sent again from here', () {
+      // It may be old, another sender's, or already re-sent.
       final set = MessageActionSet.of(
         _msg(
           direction: MessageDirection.outbound,
@@ -153,11 +165,42 @@ void main() {
         ),
         permissions: _all,
         host: _waHost(),
+        unsentTypedText: true,
       );
       expect(set.mode, MessageActionsMode.notSent);
-      expect(set.canTryAgain, isTrue);
+      expect(set.canTryAgain, isFalse);
+      expect(set.canEditAgain, isFalse);
       expect(set.canDiscard, isFalse);
       expect(set.canDeleteForMe, isTrue);
+      expect(set.canCopy, isTrue);
+    });
+
+    test('a failed template bubble is never sent again as plain text', () {
+      // A template's optimistic bubble is a text row the member did not type.
+      final set = MessageActionSet.of(
+        _msg(
+          id: 'temp_9',
+          direction: MessageDirection.outbound,
+          status: MessageStatus.failed,
+          body: 'Your invoice A-2041 is ready.',
+        ),
+        permissions: _all,
+        host: _waHost(),
+      );
+      expect(set.canTryAgain, isFalse);
+      expect(set.canEditAgain, isFalse);
+      expect(set.canDiscard, isTrue);
+    });
+
+    test('a deleted message of yours shows no delivery line', () {
+      final set = MessageActionSet.of(
+        _msg(
+          direction: MessageDirection.outbound,
+        ).copyWith(deletedForEveryoneAt: '2026-07-16T11:00:00Z'),
+        permissions: _all,
+        host: _waHost(),
+      );
+      expect(set.showDelivery, isFalse);
     });
 
     test('nothing is sent again without a WhatsApp composer, an open window '
@@ -167,7 +210,11 @@ void main() {
         direction: MessageDirection.outbound,
         status: MessageStatus.failed,
       );
-      final noComposer = MessageActionSet.of(failed, permissions: _all);
+      final noComposer = MessageActionSet.of(
+        failed,
+        permissions: _all,
+        unsentTypedText: true,
+      );
       expect(noComposer.canTryAgain, isFalse);
       expect(noComposer.canEditAgain, isFalse);
       expect(noComposer.canDiscard, isTrue);
@@ -176,6 +223,7 @@ void main() {
         failed,
         permissions: _all,
         host: _waHost(windowOpen: false),
+        unsentTypedText: true,
       );
       expect(closed.canTryAgain, isFalse);
 
@@ -189,6 +237,7 @@ void main() {
         ),
         permissions: _all,
         host: _waHost(),
+        unsentTypedText: true,
       );
       expect(photo.canTryAgain, isFalse);
       expect(photo.canDiscard, isTrue);
@@ -288,6 +337,7 @@ void main() {
             body: 'Yes, Thursday between 9:00 and 11:00.',
           ),
           _waHost(),
+          unsentTypedText: true,
         ),
       );
       await tester.pumpAndSettle();
@@ -345,6 +395,46 @@ void main() {
         expect(find.text('ذكّرني بهذه الرسالة'), findsOneWidget);
         expect(find.text('حفظ كملاحظة للفريق'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'a long message in landscape at 2x text leaves the sheet usable',
+      (tester) async {
+        tester.view.physicalSize = const Size(844, 390);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(844, 390),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: _sheet(_msg(body: 'Long line of text. ' * 60), _waHost()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('👍'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a voice note with a transcription offers Copy, not a caption',
+      (tester) async {
+        await tester.pumpWidget(
+          _sheet(
+            _msg(type: MessageType.audio, body: '[Audio]').copyWith(
+              transcription: 'Call me after five.',
+              transcriptionStatus: 'completed',
+            ),
+            _waHost(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Copy caption'), findsNothing);
       },
     );
   });

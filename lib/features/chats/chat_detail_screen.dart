@@ -670,8 +670,17 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       _actionsHost(
                         state,
                         threadKey,
-                        // Only the WhatsApp composer can send from the sheet.
-                        to: activeChannelThread == null ? activePhone : null,
+                        // Only a WhatsApp composer that can send (not a
+                        // channel tab, not a sender switched off) lets the
+                        // sheet send.
+                        to:
+                            activeChannelThread == null &&
+                                (!showSenderTabs ||
+                                    (activeSender?.isActive ??
+                                        activeConv?.isActive ??
+                                        true))
+                            ? activePhone
+                            : null,
                         clientName: title,
                       ),
                     ),

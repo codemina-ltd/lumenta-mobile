@@ -134,7 +134,10 @@ class ThreadController extends Notifier<ThreadState> {
             senderId: senderId,
             channelAccountId: channelAccountId,
           );
-      if (reset) _byId.clear();
+      // A refresh replaces what the server sent, never the bubbles that have
+      // not reached it: one still sending, or one that failed and is waiting
+      // for "Try again".
+      if (reset) _byId.removeWhere((id, _) => !id.startsWith('temp_'));
       for (final m in result.data) {
         _byId[m.id] = m;
       }
@@ -160,6 +163,7 @@ class ThreadController extends Notifier<ThreadState> {
   /// Send a free-form text reply with an optimistic bubble.
   Future<void> sendText(String to, String body) async {
     final temp = _optimistic(body: body, type: MessageType.text);
+    _typedTexts.add(temp.id);
     _insert(temp);
     try {
       final sent = await ref
@@ -172,20 +176,25 @@ class ThreadController extends Notifier<ThreadState> {
     }
   }
 
-  /// Send again a text that was not sent. A bubble that never reached the
-  /// server is replaced by the new attempt; a failed row the server holds
-  /// stays where it is, since only the server can remove it.
-  Future<void> retryText(String messageId, String to) async {
-    final failed = _byId[messageId];
-    if (failed == null) return;
+  /// Send again a typed text that was not sent ([isUnsentTypedText]): its
+  /// bubble is replaced by the new attempt. [body] comes from the caller, so
+  /// a bubble that has gone meanwhile does not lose the words.
+  Future<void> retryText(String messageId, String to, String body) async {
     discardUnsent(messageId);
-    await sendText(to, failed.body);
+    await sendText(to, body);
   }
+
+  /// True for a bubble the member typed as a free-form text that has not
+  /// reached the server. A template's bubble is also a text row, and must
+  /// never be sent again as plain text; neither must a failed row the server
+  /// holds, which may be old, another sender's or already re-sent.
+  bool isUnsentTypedText(String messageId) => _typedTexts.contains(messageId);
 
   /// Drop a bubble that never reached the server (a `temp_` id). Does nothing
   /// to a row the server knows.
   void discardUnsent(String messageId) {
     if (!messageId.startsWith('temp_')) return;
+    _typedTexts.remove(messageId);
     if (_byId.remove(messageId) != null) _resort();
   }
 
@@ -368,6 +377,9 @@ class ThreadController extends Notifier<ThreadState> {
     ref.invalidate(conversationControllerProvider);
   }
 
+  /// Ids of the optimistic bubbles made by [sendText] that are still unsent.
+  final _typedTexts = <String>{};
+
   Message _optimistic({required String body, required MessageType type}) {
     final id = 'temp_${DateTime.now().microsecondsSinceEpoch}';
     return Message(
@@ -400,6 +412,7 @@ class ThreadController extends Notifier<ThreadState> {
   }
 
   void _replace(String tempId, Message real) {
+    _typedTexts.remove(tempId);
     _byId.remove(tempId);
     _byId[real.id] = real;
     _resort();
