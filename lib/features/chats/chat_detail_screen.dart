@@ -44,6 +44,7 @@ import 'widgets/order_bubble.dart';
 import 'widgets/product_bubble.dart';
 import 'widgets/quick_reply_chips.dart';
 import 'widgets/scheduled_message_actions_sheet.dart';
+import '../templates/template_picker_sheet.dart';
 import 'widgets/sender_thread_bar.dart';
 import 'widgets/template_bubble.dart';
 import 'widgets/voice_note_bubble.dart';
@@ -120,6 +121,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   /// has more than one WhatsApp number. Null = the client's canonical number.
   String? _activeNumber;
 
+  /// A text handed back to the composer for editing ("Edit and send again").
+  final _draftRequest = ValueNotifier<String?>(null);
+
   /// Resolved thread scope the scroll listener reads; null until the sender
   /// lookups settle so the first thread fetch is already correctly scoped.
   ThreadKey? _threadKey;
@@ -143,6 +147,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     _highlightFadeTimer?.cancel();
     _highlightClearTimer?.cancel();
     _scroll.dispose();
+    _draftRequest.dispose();
     super.dispose();
   }
 
@@ -319,6 +324,36 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       return DateTime.now().difference(m.createdAtDate).inHours < 24;
     }
     return false;
+  }
+
+  /// What the message-actions sheet may do in this conversation. [to] is the
+  /// number the WhatsApp composer sends to, null when this thread has none.
+  MessageActionsHost _actionsHost(
+    ThreadState state,
+    ThreadKey threadKey, {
+    required String? to,
+    required String clientName,
+  }) {
+    return MessageActionsHost(
+      windowOpen: _windowOpen(state),
+      retryTo: to,
+      clientName: clientName,
+      onEditAgain: to == null ? null : (text) => _draftRequest.value = text,
+      onSendTemplate: to == null
+          ? null
+          : () async {
+              final sent = await showTemplatePicker(
+                context: context,
+                threadKey: threadKey,
+                to: to,
+              );
+              if (sent != true || !mounted) return;
+              _scrollToBottom();
+              // The template may have been scheduled, not sent at once.
+              ref.invalidate(chatScheduledMessagesProvider(threadKey.clientId));
+            },
+      onSent: _scrollToBottom,
+    );
   }
 
   /// KAN-28: bottom-sheet picker for the recipient number, opened by tapping
@@ -627,7 +662,19 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             child: ChatWallpaper(
               child: threadKey == null
                   ? const Center(child: CircularProgressIndicator())
-                  : _body(context, state, threadKey, scheduled),
+                  : _body(
+                      context,
+                      state,
+                      threadKey,
+                      scheduled,
+                      _actionsHost(
+                        state,
+                        threadKey,
+                        // Only the WhatsApp composer can send from the sheet.
+                        to: activeChannelThread == null ? activePhone : null,
+                        clientName: title,
+                      ),
+                    ),
             ),
           ),
           if (clientAsync.hasValue &&
@@ -653,6 +700,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                 // KAN-28: the recipient number comes from the header switcher.
                 to: _activeNumber ?? clientAsync.value!.phoneNumber!,
                 windowOpen: _windowOpen(state),
+                draftRequest: _draftRequest,
                 onSent: () {
                   _scrollToBottom();
                   // A template send from the composer may have scheduled a
@@ -754,6 +802,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     ThreadState state,
     ThreadKey threadKey,
     List<ScheduledMessage> scheduled,
+    MessageActionsHost actionsHost,
   ) {
     final controller = ref.read(threadControllerProvider(threadKey).notifier);
     // Only the first load shows a spinner; a refresh keeps the list mounted.
@@ -818,6 +867,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             message: message,
             threadKey: threadKey,
             showSentBy: row.showSentBy,
+            actionsHost: actionsHost,
           );
           if (message.id != _highlightAnchorId) return bubble;
           // Deep-link target: keyed so ensureVisible can find it, wrapped in a
@@ -932,9 +982,13 @@ class _MessageBubble extends ConsumerWidget {
     required this.message,
     required this.threadKey,
     this.showSentBy = false,
+    this.actionsHost = const MessageActionsHost(),
   });
   final Message message;
   final ThreadKey threadKey;
+
+  /// What the long-press sheet needs to know about this conversation.
+  final MessageActionsHost actionsHost;
 
   /// Render the "Sent by `<team member>`" attribution under this bubble —
   /// true only on the last bubble of a member's consecutive outbound run.
@@ -973,6 +1027,7 @@ class _MessageBubble extends ConsumerWidget {
           ref,
           message: message,
           threadKey: threadKey,
+          host: actionsHost,
         ),
         child: message.hasReaction
             // Reaction pill overlaps the bubble's bottom corner (mirrors the

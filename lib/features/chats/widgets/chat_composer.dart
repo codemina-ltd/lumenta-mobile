@@ -34,6 +34,7 @@ class ChatComposer extends ConsumerStatefulWidget {
     this.senderNumber,
     this.senderActive = true,
     this.recorderController,
+    this.draftRequest,
   });
 
   final ThreadKey threadKey;
@@ -48,12 +49,18 @@ class ChatComposer extends ConsumerStatefulWidget {
   /// creates (and owns) one when null.
   final VoiceRecorderController? recorderController;
 
+  /// Set to a text to put it in the field for editing ("Edit and send
+  /// again" on a message that was not sent). The composer takes the text and
+  /// sets the value back to null.
+  final ValueNotifier<String?>? draftRequest;
+
   @override
   ConsumerState<ChatComposer> createState() => _ChatComposerState();
 }
 
 class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _controller = TextEditingController();
+  final _focus = FocusNode();
   bool _hasText = false;
 
   late final VoiceRecorderController _recorder =
@@ -72,6 +79,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   void initState() {
     super.initState();
     _recorder.addListener(_onRecorderChanged);
+    widget.draftRequest?.addListener(_takeDraft);
     _controller.addListener(() {
       final text = _controller.text;
       final has = text.trim().isNotEmpty;
@@ -89,8 +97,21 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   void dispose() {
     _recorder.removeListener(_onRecorderChanged);
     if (_ownsRecorder) _recorder.dispose();
+    widget.draftRequest?.removeListener(_takeDraft);
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  void _takeDraft() {
+    final text = widget.draftRequest?.value;
+    if (text == null) return;
+    widget.draftRequest!.value = null;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _focus.requestFocus();
   }
 
   void _onRecorderChanged() {
@@ -454,6 +475,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                               ),
                               child: TextField(
                                 controller: _controller,
+                                focusNode: _focus,
                                 textDirection: _inputDirection,
                                 minLines: 1,
                                 maxLines: 5,

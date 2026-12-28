@@ -1849,4 +1849,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderPriorityHigh => 'High priority';
+
+  @override
+  String get messageActionsTitle => 'Message actions';
+
+  @override
+  String get messageActionsClose => 'Close';
+
+  @override
+  String get messageActionsReact => 'React';
+
+  @override
+  String get messageActionRemind => 'Remind me about this';
+
+  @override
+  String get messageActionTeamNote => 'Save as a team note';
+
+  @override
+  String get messageActionCopyCaption => 'Copy caption';
+
+  @override
+  String get messageActionDelivery => 'Delivery';
+
+  @override
+  String get messageActionTryAgain => 'Try again';
+
+  @override
+  String get messageActionEditAgain => 'Edit and send again';
+
+  @override
+  String get messageActionDelete => 'Delete';
+
+  @override
+  String messageNotSentAt(String time) {
+    return 'Not sent, $time';
+  }
+
+  @override
+  String get messageNotSentWhy => 'This message was not sent.';
+
+  @override
+  String messageNotSentWhyName(String name) {
+    return 'This message was not sent. $name has not seen it.';
+  }
+
+  @override
+  String get messageClosedTitle => 'Replies and reactions are closed';
+
+  @override
+  String get messageClosedBody =>
+      'The last message from this client is more than 24 hours old. They open again when the client writes.';
+
+  @override
+  String messageClosedBodyName(String name) {
+    return '$name last wrote more than 24 hours ago. They open again when $name writes.';
+  }
 }

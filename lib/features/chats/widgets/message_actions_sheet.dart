@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/format.dart';
 import '../../../core/i18n/arb/app_localizations.dart';
 import '../../../core/mime.dart';
 import '../../../core/theme/app_colors.dart';
@@ -14,10 +16,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/providers.dart';
 import '../../../data/models/client.dart';
 import '../../../data/models/message.dart';
+import '../../shared/lm.dart';
 import '../../shared/member_permissions.dart';
 import '../../shared/widgets.dart';
 import '../chat_providers.dart';
 import '../chats_controller.dart';
+import '../message_preview.dart';
 import '../thread_controller.dart';
 import 'create_reminder_sheet.dart';
 import 'message_note_sheet.dart';
@@ -30,6 +34,10 @@ enum _MessageAction {
   addNote,
   deleteForMe,
   deleteForEveryone,
+  tryAgain,
+  editAgain,
+  discard,
+  sendTemplate,
 }
 
 /// Emoji picked from the quick-reaction row; [emoji] null means "remove the
@@ -42,59 +50,196 @@ class _ReactionChoice {
 /// WhatsApp's default quick-reaction palette (mirrors the portal).
 const _quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
-/// Long-press actions for a chat bubble: react (inbound only), copy, forward,
-/// share, delete (for me / for everyone).
+/// What the chat screen tells the sheet about the conversation the pressed
+/// message sits in. The defaults describe a chat the sheet knows nothing
+/// about: the window counts as open and nothing can be sent from the sheet.
+class MessageActionsHost {
+  const MessageActionsHost({
+    this.windowOpen = true,
+    this.retryTo,
+    this.clientName,
+    this.onEditAgain,
+    this.onSendTemplate,
+    this.onSent,
+  });
+
+  /// WhatsApp's 24-hour reply window. When closed, reactions are not offered
+  /// and a client message explains why and offers a template.
+  final bool windowOpen;
+
+  /// The WhatsApp number the composer sends to; null when this thread has no
+  /// WhatsApp composer (another channel, or a contact with no number), so a
+  /// message that was not sent cannot be sent again from here.
+  final String? retryTo;
+
+  /// The client's name, for the two explanations. Null or empty leaves it out.
+  final String? clientName;
+
+  /// Puts a text back in the composer for editing.
+  final void Function(String text)? onEditAgain;
+
+  /// Opens the template picker.
+  final VoidCallback? onSendTemplate;
+
+  /// Called after the sheet sent something, so the thread can scroll to it.
+  final VoidCallback? onSent;
+}
+
+/// Which of the three drawn sheets a message gets.
+enum MessageActionsMode { normal, notSent, closed }
+
+/// Everything the sheet offers for one message. Worked out apart from the
+/// widgets so the rules can be tested without building a sheet.
+class MessageActionSet {
+  const MessageActionSet({
+    required this.mode,
+    required this.text,
+    required this.canReact,
+    required this.canCopy,
+    required this.canForward,
+    required this.canShare,
+    required this.canCreateReminder,
+    required this.canAddNote,
+    required this.canDeleteForMe,
+    required this.canDeleteForEveryone,
+    required this.canTryAgain,
+    required this.canEditAgain,
+    required this.canDiscard,
+    required this.canSendTemplate,
+    required this.showDelivery,
+  });
+
+  /// [permissions] is the member's permission map (null while unknown, which
+  /// [memberCan] treats as allowed, as everywhere else in the app).
+  factory MessageActionSet.of(
+    Message message, {
+    required Map<String, bool>? permissions,
+    MessageActionsHost host = const MessageActionsHost(),
+  }) {
+    final text = messageActionText(message);
+    // Optimistic bubbles carry a synthetic `temp_` id the API doesn't know.
+    final isPersisted = !message.id.startsWith('temp_');
+    // Reactions are WhatsApp-only: the API rejects them on IG/Messenger rows
+    // (audit D7); null channelType = legacy WhatsApp row.
+    final isWhatsApp =
+        message.channelType == null || message.channelType == 'whatsapp';
+    final notSent =
+        message.isOutbound && message.status == MessageStatus.failed;
+    final closed =
+        !notSent &&
+        !host.windowOpen &&
+        !message.isOutbound &&
+        !message.isDeleted &&
+        isWhatsApp;
+    // Sending again needs the words and somewhere to send them: a plain text
+    // on a thread with an open WhatsApp composer.
+    final canResend =
+        notSent &&
+        message.messageType == MessageType.text &&
+        text != null &&
+        host.retryTo != null &&
+        host.windowOpen;
+    // Reminder/note creation anchors to the message id, so it needs a
+    // persisted, not-deleted row. Neither is offered on a message that was
+    // never sent.
+    final canAnnotate = isPersisted && !message.isDeleted && !notSent;
+    return MessageActionSet(
+      mode: notSent
+          ? MessageActionsMode.notSent
+          : closed
+          ? MessageActionsMode.closed
+          : MessageActionsMode.normal,
+      text: text,
+      canReact:
+          !message.isOutbound &&
+          !message.isDeleted &&
+          isWhatsApp &&
+          host.windowOpen,
+      canCopy: text != null,
+      canForward: !notSent && (message.hasMedia || text != null),
+      canShare: !notSent && (message.hasMedia || text != null),
+      // Each of these is a permission the server enforces; an action the
+      // member lacks is left out rather than offered and then refused.
+      canCreateReminder:
+          canAnnotate && memberCan(permissions, PermissionKeys.messageReminder),
+      canAddNote:
+          canAnnotate && memberCan(permissions, PermissionKeys.messageNote),
+      canDeleteForMe:
+          isPersisted &&
+          memberCan(permissions, PermissionKeys.messageDeleteForMe),
+      canDeleteForEveryone:
+          isPersisted &&
+          message.isOutbound &&
+          !message.isDeleted &&
+          memberCan(permissions, PermissionKeys.messageDeleteForEveryone),
+      canTryAgain: canResend,
+      canEditAgain: canResend && host.onEditAgain != null,
+      // A bubble that never reached the server is only on this phone.
+      canDiscard: notSent && !isPersisted,
+      canSendTemplate: closed && host.onSendTemplate != null,
+      showDelivery: message.isOutbound && isPersisted && !notSent,
+    );
+  }
+
+  final MessageActionsMode mode;
+
+  /// Text worth copying, sharing or forwarding; null when there is none.
+  final String? text;
+  final bool canReact;
+  final bool canCopy;
+  final bool canForward;
+  final bool canShare;
+  final bool canCreateReminder;
+  final bool canAddNote;
+  final bool canDeleteForMe;
+  final bool canDeleteForEveryone;
+  final bool canTryAgain;
+  final bool canEditAgain;
+  final bool canDiscard;
+  final bool canSendTemplate;
+
+  /// The "Delivery" line: how far one of your own messages got.
+  final bool showDelivery;
+
+  /// Nothing to do with this message: the sheet does not open.
+  bool get isEmpty =>
+      !canReact &&
+      !canCopy &&
+      !canForward &&
+      !canShare &&
+      !canCreateReminder &&
+      !canAddNote &&
+      !canDeleteForMe &&
+      !canDeleteForEveryone &&
+      !canTryAgain &&
+      !canEditAgain &&
+      !canDiscard &&
+      !canSendTemplate;
+}
+
+/// Long-press actions for a chat bubble, as the canvas draws them: the
+/// pressed message stays lit above a sheet holding the reactions, a row of
+/// large tiles for the common actions, and a list of the rest.
 ///
-/// Which actions appear depends on the message: copy/share need extractable
-/// text or media; forward needs text or re-uploadable media; reacting needs
-/// an inbound (client) message; deleting needs a persisted (non-optimistic)
-/// row, and "delete for everyone" additionally an outbound, not-yet-deleted
-/// one. A message offering none of these silently doesn't open the sheet.
+/// A message that was not sent gets the reason, "Try again" and a shorter
+/// list; a client message outside the 24-hour window gets the reason and
+/// "Send a template" in place of the reactions. A message that offers
+/// nothing does not open the sheet.
 Future<void> showMessageActions(
   BuildContext context,
   WidgetRef ref, {
   required Message message,
   required ThreadKey threadKey,
+  MessageActionsHost host = const MessageActionsHost(),
 }) async {
-  final text = _extractText(message);
-  final canCopy = text != null;
-  final canForward = message.hasMedia || text != null;
-  final canShare = message.hasMedia || text != null;
-  // Reactions are WhatsApp-only — the API rejects them on IG/Messenger rows
-  // (audit D7); null channelType = legacy WhatsApp row.
-  final canReact =
-      !message.isOutbound &&
-      !message.isDeleted &&
-      (message.channelType == null || message.channelType == 'whatsapp');
-  // Optimistic bubbles carry a synthetic `temp_` id the API doesn't know.
-  final isPersisted = !message.id.startsWith('temp_');
-  // Reminder/note creation anchors to the message id, so it needs a
-  // persisted, not-deleted row.
-  final canAnnotate = isPersisted && !message.isDeleted;
-  // Each of these is a permission the server enforces; an action the member
-  // lacks is left out of the sheet rather than offered and then refused.
   final permissions = ref.read(memberPermissionsProvider).asData?.value;
-  final canCreateReminder =
-      canAnnotate && memberCan(permissions, PermissionKeys.messageReminder);
-  final canAddNote =
-      canAnnotate && memberCan(permissions, PermissionKeys.messageNote);
-  final canDeleteForMe =
-      isPersisted && memberCan(permissions, PermissionKeys.messageDeleteForMe);
-  final canDeleteForEveryone =
-      isPersisted &&
-      message.isOutbound &&
-      !message.isDeleted &&
-      memberCan(permissions, PermissionKeys.messageDeleteForEveryone);
-  if (!canCopy &&
-      !canForward &&
-      !canShare &&
-      !canReact &&
-      !canCreateReminder &&
-      !canAddNote &&
-      !canDeleteForMe &&
-      !canDeleteForEveryone) {
-    return;
-  }
+  final set = MessageActionSet.of(
+    message,
+    permissions: permissions,
+    host: host,
+  );
+  if (set.isEmpty) return;
+  final text = set.text;
 
   HapticFeedback.mediumImpact();
   final l10n = AppLocalizations.of(context);
@@ -102,90 +247,15 @@ Future<void> showMessageActions(
 
   final action = await showModalBottomSheet<Object>(
     context: context,
-    builder: (sheetCtx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Insets.sm, 0, Insets.sm, Insets.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canReact)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Insets.sm),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (final emoji in _quickReactions)
-                      _ReactionButton(
-                        emoji: emoji,
-                        selected: message.reaction == emoji,
-                        // Re-picking the current emoji removes it, like
-                        // WhatsApp.
-                        onTap: () => Navigator.pop(
-                          sheetCtx,
-                          _ReactionChoice(
-                            message.reaction == emoji ? null : emoji,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            if (canCopy)
-              _ActionTile(
-                icon: Icons.copy_rounded,
-                color: AppColors.signal,
-                label: l10n.messageActionCopy,
-                onTap: () => Navigator.pop(sheetCtx, _MessageAction.copy),
-              ),
-            if (canForward)
-              _ActionTile(
-                icon: Icons.forward_rounded,
-                color: AppColors.lilac,
-                label: l10n.messageActionForward,
-                onTap: () => Navigator.pop(sheetCtx, _MessageAction.forward),
-              ),
-            if (canShare)
-              _ActionTile(
-                icon: Icons.ios_share_rounded,
-                color: AppColors.amber,
-                label: l10n.messageActionShare,
-                onTap: () => Navigator.pop(sheetCtx, _MessageAction.share),
-              ),
-            if (canCreateReminder)
-              _ActionTile(
-                icon: Icons.alarm_add_outlined,
-                color: AppColors.signalDeep,
-                label: l10n.messageActionCreateReminder,
-                onTap: () =>
-                    Navigator.pop(sheetCtx, _MessageAction.createReminder),
-              ),
-            if (canAddNote)
-              _ActionTile(
-                icon: Icons.sticky_note_2_outlined,
-                color: AppColors.amber,
-                label: l10n.inboxAddNote,
-                onTap: () => Navigator.pop(sheetCtx, _MessageAction.addNote),
-              ),
-            if (canDeleteForMe)
-              _ActionTile(
-                icon: Icons.delete_outline_rounded,
-                color: AppColors.ember,
-                label: l10n.messageActionDeleteForMe,
-                onTap: () =>
-                    Navigator.pop(sheetCtx, _MessageAction.deleteForMe),
-              ),
-            if (canDeleteForEveryone)
-              _ActionTile(
-                icon: Icons.delete_forever_rounded,
-                color: AppColors.ember,
-                label: l10n.messageActionDeleteForEveryone,
-                onTap: () =>
-                    Navigator.pop(sheetCtx, _MessageAction.deleteForEveryone),
-              ),
-          ],
-        ),
-      ),
-    ),
+    // The sheet draws its own surface so the pressed message can sit above
+    // it, on the scrim.
+    isScrollControlled: true,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    shape: const RoundedRectangleBorder(),
+    builder: (_) =>
+        MessageActionsSheet(message: message, actions: set, host: host),
   );
   if (action == null || !context.mounted) return;
 
@@ -223,6 +293,25 @@ Future<void> showMessageActions(
       );
     case _MessageAction.addNote:
       await showMessageNoteSheet(context, ref, message: message);
+    case _MessageAction.tryAgain:
+      // Not awaited: the new bubble shows at once and reports its own result.
+      unawaited(
+        ref
+            .read(threadControllerProvider(threadKey).notifier)
+            .retryText(message.id, host.retryTo!),
+      );
+      host.onSent?.call();
+    case _MessageAction.editAgain:
+      ref
+          .read(threadControllerProvider(threadKey).notifier)
+          .discardUnsent(message.id);
+      host.onEditAgain!(text!);
+    case _MessageAction.discard:
+      ref
+          .read(threadControllerProvider(threadKey).notifier)
+          .discardUnsent(message.id);
+    case _MessageAction.sendTemplate:
+      host.onSendTemplate!();
     case _MessageAction.deleteForMe:
     case _MessageAction.deleteForEveryone:
       final forEveryone = action == _MessageAction.deleteForEveryone;
@@ -261,12 +350,386 @@ Future<void> showMessageActions(
   }
 }
 
+/// The sheet itself: the pressed message, then the surface with the actions.
+/// Pops with the reaction or action picked; [showMessageActions] carries it
+/// out.
+class MessageActionsSheet extends StatelessWidget {
+  const MessageActionsSheet({
+    super.key,
+    required this.message,
+    required this.actions,
+    this.host = const MessageActionsHost(),
+  });
+
+  final Message message;
+  final MessageActionSet actions;
+  final MessageActionsHost host;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lm = context.lm;
+    final a = actions;
+    void pick(Object choice) => Navigator.pop(context, choice);
+    final name = (host.clientName ?? '').trim();
+    final media = message.hasMedia;
+
+    final tiles = <Widget>[
+      if (a.canCopy && !media)
+        _QuickTile(
+          icon: LucideIcons.copy,
+          label: l10n.messageActionCopy,
+          onTap: () => pick(_MessageAction.copy),
+        ),
+      if (a.canForward)
+        _QuickTile(
+          icon: LucideIcons.forward,
+          label: l10n.messageActionForward,
+          onTap: () => pick(_MessageAction.forward),
+        ),
+      if (a.canShare)
+        _QuickTile(
+          icon: LucideIcons.share,
+          label: l10n.messageActionShare,
+          onTap: () => pick(_MessageAction.share),
+        ),
+    ];
+    final notSent = a.mode == MessageActionsMode.notSent;
+
+    final rows = <Widget>[
+      if (a.canEditAgain)
+        _ActionRow(
+          icon: LucideIcons.pencil,
+          label: l10n.messageActionEditAgain,
+          onTap: () => pick(_MessageAction.editAgain),
+        ),
+      // A caption, or the words of a message that was not sent: both are
+      // copied from the list, where the canvas puts them.
+      if (a.canCopy && (media || notSent))
+        _ActionRow(
+          icon: LucideIcons.copy,
+          label: media ? l10n.messageActionCopyCaption : l10n.messageActionCopy,
+          onTap: () => pick(_MessageAction.copy),
+        ),
+      if (a.canCreateReminder)
+        _ActionRow(
+          icon: LucideIcons.clock,
+          label: l10n.messageActionRemind,
+          onTap: () => pick(_MessageAction.createReminder),
+        ),
+      if (a.canAddNote)
+        _ActionRow(
+          icon: LucideIcons.stickyNote,
+          label: l10n.messageActionTeamNote,
+          onTap: () => pick(_MessageAction.addNote),
+        ),
+      if (a.showDelivery)
+        _ActionRow(
+          icon: LucideIcons.checkCheck,
+          label: l10n.messageActionDelivery,
+          end: _statusLabel(l10n, message.status),
+        ),
+      if (a.canDiscard)
+        _ActionRow(
+          icon: LucideIcons.trash2,
+          label: l10n.messageActionDelete,
+          danger: true,
+          onTap: () => pick(_MessageAction.discard),
+        ),
+      if (a.canDeleteForMe)
+        _ActionRow(
+          icon: LucideIcons.trash2,
+          label: l10n.messageActionDeleteForMe,
+          danger: true,
+          onTap: () => pick(_MessageAction.deleteForMe),
+        ),
+      if (a.canDeleteForEveryone)
+        _ActionRow(
+          icon: LucideIcons.trash2,
+          label: l10n.messageActionDeleteForEveryone,
+          danger: true,
+          onTap: () => pick(_MessageAction.deleteForEveryone),
+        ),
+    ];
+
+    final sheet = Material(
+      color: lm.surfaceRaised,
+      shape: const RoundedRectangleBorder(borderRadius: Radii.sheet),
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        // The surface runs to the bottom edge, under the home indicator.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.paddingOf(context).bottom + Insets.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Semantics(
+                button: true,
+                label: l10n.messageActionsClose,
+                child: InkWell(
+                  key: const Key('message-actions-close'),
+                  onTap: () => Navigator.pop(context),
+                  customBorder: const StadiumBorder(),
+                  child: SizedBox(
+                    width: 72,
+                    height: 24,
+                    child: Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: lm.borderStrong,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: Insets.sm),
+            if (notSent)
+              _Section(
+                child: _Why(
+                  tone: LmTone.danger,
+                  icon: LucideIcons.circleAlert,
+                  body: name.isEmpty
+                      ? l10n.messageNotSentWhy
+                      : l10n.messageNotSentWhyName(name),
+                ),
+              ),
+            if (a.mode == MessageActionsMode.closed)
+              _Section(
+                child: _Why(
+                  tone: LmTone.warning,
+                  icon: LucideIcons.clock,
+                  title: l10n.messageClosedTitle,
+                  body: name.isEmpty
+                      ? l10n.messageClosedBody
+                      : l10n.messageClosedBodyName(name),
+                ),
+              ),
+            if (a.canTryAgain)
+              _Section(
+                child: LmButton(
+                  label: l10n.messageActionTryAgain,
+                  icon: LucideIcons.rotateCw,
+                  kind: LmButtonKind.primary,
+                  tile: true,
+                  block: true,
+                  onPressed: () => pick(_MessageAction.tryAgain),
+                ),
+              ),
+            if (a.canSendTemplate)
+              _Section(
+                child: LmButton(
+                  label: l10n.sendTemplate,
+                  icon: LucideIcons.layoutTemplate,
+                  kind: LmButtonKind.primary,
+                  tile: true,
+                  block: true,
+                  onPressed: () => pick(_MessageAction.sendTemplate),
+                ),
+              ),
+            if (a.canReact)
+              _Section(
+                child: Semantics(
+                  container: true,
+                  label: l10n.messageActionsReact,
+                  child: Row(
+                    children: [
+                      for (final emoji in _quickReactions)
+                        Expanded(
+                          child: _ReactionButton(
+                            emoji: emoji,
+                            selected: message.reaction == emoji,
+                            // Re-picking the current emoji removes it, like
+                            // WhatsApp.
+                            onTap: () => pick(
+                              _ReactionChoice(
+                                message.reaction == emoji ? null : emoji,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            if (tiles.isNotEmpty && !notSent)
+              _Section(
+                child: Row(
+                  children: [
+                    for (final (i, tile) in tiles.indexed) ...[
+                      if (i > 0) const SizedBox(width: Insets.sm),
+                      Expanded(child: tile),
+                    ],
+                  ],
+                ),
+              ),
+            ...rows,
+          ],
+        ),
+      ),
+    );
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Tapping beside the pressed message closes the sheet, as tapping
+          // the scrim does.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.pop(context),
+            child: _LiftedMessage(message: message, text: a.text),
+          ),
+          Flexible(
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: l10n.messageActionsTitle,
+              child: sheet,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _statusLabel(AppLocalizations l10n, MessageStatus status) =>
+    switch (status) {
+      MessageStatus.read => l10n.statusRead,
+      MessageStatus.delivered => l10n.statusDelivered,
+      MessageStatus.failed => l10n.statusFailed,
+      _ => l10n.statusSent,
+    };
+
+/// `.lm-lift`. The pressed message, repeated above the sheet on the side it
+/// has in the thread.
+class _LiftedMessage extends StatelessWidget {
+  const _LiftedMessage({required this.message, required this.text});
+
+  final Message message;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lm = context.lm;
+    final out = message.isOutbound;
+    final bad = out && message.status == MessageStatus.failed;
+    // The words when there are any; otherwise what kind of message it is.
+    final preview = messagePreview(
+      context,
+      message.messageType,
+      message.body,
+      direction: message.direction,
+    );
+    final shown = message.isDeleted
+        ? l10n.messageDeleted
+        : message.hasMedia
+        ? (text == null ? preview : '$preview\n$text')
+        : (text ?? (preview.isEmpty ? '…' : preview));
+    final time = Fmt.timeOfDay(context, message.createdAtDate);
+    final metaColor = bad ? lm.dangerText : lm.textSecondary;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.md),
+      child: Align(
+        // The thread puts your messages on the right in every language.
+        alignment: out ? Alignment.centerRight : Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: 0.82,
+          alignment: out ? Alignment.centerRight : Alignment.centerLeft,
+          child: Align(
+            alignment: out ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: bad
+                    ? lm.dangerSurface
+                    : out
+                    ? lm.surfaceSelected
+                    : lm.surfaceRaised,
+                borderRadius: Radii.field,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    shown,
+                    maxLines: 6,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: Fmt.textDirectionFor(shown),
+                    style: context.text.bodyLarge?.copyWith(color: lm.text),
+                  ),
+                  const SizedBox(height: Insets.xs),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (bad) ...[
+                        Icon(
+                          LucideIcons.circleAlert,
+                          size: 14,
+                          color: metaColor,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(
+                          bad ? l10n.messageNotSentAt(time) : time,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodySmall?.copyWith(
+                            color: metaColor,
+                          ),
+                        ),
+                      ),
+                      if (out && !bad) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          message.status == MessageStatus.sent
+                              ? LucideIcons.check
+                              : LucideIcons.checkCheck,
+                          size: 14,
+                          color: message.status == MessageStatus.read
+                              ? lm.brandText
+                              : lm.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _statusLabel(l10n, message.status),
+                          style: context.text.bodySmall?.copyWith(
+                            color: lm.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Text worth copying/sharing/forwarding, or null when the message has none.
 ///
 /// For media messages this is the user-authored caption (or the voice-note
 /// transcription) — never the server's `[Image]`/`[Document: …]` placeholder
 /// body, which is a UI marker rather than content.
-String? _extractText(Message m) {
+String? messageActionText(Message m) {
   if (m.isDeleted || m.isFlowResponse) return null;
   if (m.messageType == MessageType.location) {
     final coords = (m.locationLatitude != null && m.locationLongitude != null)
@@ -408,6 +871,78 @@ String _mediaTypeOf(MessageType type) {
   }
 }
 
+/// One block of the sheet, with the sheet's side padding and the gap below.
+class _Section extends StatelessWidget {
+  const _Section({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.md),
+    child: child,
+  );
+}
+
+/// `.lm-sheet .why`. Why the usual actions are missing.
+class _Why extends StatelessWidget {
+  const _Why({
+    required this.tone,
+    required this.icon,
+    required this.body,
+    this.title,
+  });
+
+  final LmTone tone;
+  final IconData icon;
+  final String? title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final lm = context.lm;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: Insets.md),
+      decoration: BoxDecoration(
+        color: tone.surface(lm),
+        borderRadius: Radii.field,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 20, color: tone.text(lm)),
+          ),
+          const SizedBox(width: Insets.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null)
+                  Text(
+                    title!,
+                    style: context.text.bodyLarge?.copyWith(
+                      color: lm.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                Text(
+                  body,
+                  style: context.text.bodyLarge?.copyWith(
+                    color: title == null ? lm.text : lm.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `.lm-react button`.
 class _ReactionButton extends StatelessWidget {
   const _ReactionButton({
     required this.emoji,
@@ -421,53 +956,140 @@ class _ReactionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: selected
-            ? const BoxDecoration(
-                color: AppColors.signalTint,
-                shape: BoxShape.circle,
-              )
-            : null,
-        child: Text(emoji, style: AppTheme.emojiStyle(fontSize: 26)),
+    final lm = context.lm;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: Radii.field,
+        child: Container(
+          height: Controls.lg,
+          alignment: Alignment.center,
+          decoration: selected
+              ? BoxDecoration(
+                  color: lm.surfaceSelected,
+                  borderRadius: Radii.field,
+                  border: Border.all(color: lm.brandText, width: 2),
+                )
+              : null,
+          child: Text(emoji, style: AppTheme.emojiStyle(fontSize: 26)),
+        ),
       ),
     );
   }
 }
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
+/// `.lm-quick button`. A large tile for one of the common actions.
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
     required this.icon,
-    required this.color,
     required this.label,
     required this.onTap,
   });
 
   final IconData icon;
-  final Color color;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(Radii.md),
+    final lm = context.lm;
+    return Material(
+      color: lm.control,
+      borderRadius: Radii.field,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Insets.xs,
+              vertical: Insets.sm,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: lm.text),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelLarge?.copyWith(
+                    color: lm.text,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Icon(icon, color: color, size: 22),
       ),
-      title: Text(label, style: context.text.titleMedium),
     );
+  }
+}
+
+/// `.lm-acts button`. One line of the list; with no [onTap] it only states
+/// something ([end] holds the value).
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.end,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final String? end;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final lm = context.lm;
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Controls.lg),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Insets.xl,
+          vertical: Insets.xs,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: danger ? lm.dangerText : lm.textSecondary,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: context.text.bodyLarge?.copyWith(
+                  color: danger ? lm.dangerText : lm.text,
+                ),
+              ),
+            ),
+            if (end != null) ...[
+              const SizedBox(width: Insets.md),
+              Text(
+                end!,
+                style: context.text.bodyMedium?.copyWith(
+                  color: lm.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return MergeSemantics(child: row);
+    return InkWell(onTap: onTap, child: row);
   }
 }
 
@@ -559,7 +1181,7 @@ class _ForwardClientSheetState extends ConsumerState<_ForwardClientSheet> {
                   onChanged: _onSearchChanged,
                   decoration: InputDecoration(
                     hintText: l10n.searchClients,
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(LucideIcons.search, size: 16),
                     isDense: true,
                   ),
                 ),
@@ -571,7 +1193,7 @@ class _ForwardClientSheetState extends ConsumerState<_ForwardClientSheet> {
                     : _clients.isEmpty
                     ? EmptyState(
                         message: l10n.clientsEmpty,
-                        icon: Icons.person_search_rounded,
+                        icon: LucideIcons.userSearch,
                       )
                     : ListView.builder(
                         itemCount: _clients.length,

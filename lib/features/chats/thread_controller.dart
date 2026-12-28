@@ -172,6 +172,23 @@ class ThreadController extends Notifier<ThreadState> {
     }
   }
 
+  /// Send again a text that was not sent. A bubble that never reached the
+  /// server is replaced by the new attempt; a failed row the server holds
+  /// stays where it is, since only the server can remove it.
+  Future<void> retryText(String messageId, String to) async {
+    final failed = _byId[messageId];
+    if (failed == null) return;
+    discardUnsent(messageId);
+    await sendText(to, failed.body);
+  }
+
+  /// Drop a bubble that never reached the server (a `temp_` id). Does nothing
+  /// to a row the server knows.
+  void discardUnsent(String messageId) {
+    if (!messageId.startsWith('temp_')) return;
+    if (_byId.remove(messageId) != null) _resort();
+  }
+
   /// Free-form text reply on a non-WhatsApp channel thread (IG/Messenger),
   /// with an optimistic bubble. Returns the failure (if any) so the UI can
   /// distinguish a closed window (422 `MESSAGING_WINDOW_EXPIRED`) from other
@@ -243,6 +260,7 @@ class ThreadController extends Notifier<ThreadState> {
     required String filePath,
     String? caption,
     String? filename,
+
     /// Recorded voice note (hold-to-record): sent as `voiceNote=true` so the
     /// API transcodes to OGG/Opus and WhatsApp shows the voice bubble.
     bool voiceNote = false,

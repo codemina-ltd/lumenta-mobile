@@ -1877,4 +1877,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reminderPriorityHigh => 'أولوية عالية';
+
+  @override
+  String get messageActionsTitle => 'إجراءات الرسالة';
+
+  @override
+  String get messageActionsClose => 'إغلاق';
+
+  @override
+  String get messageActionsReact => 'تفاعل';
+
+  @override
+  String get messageActionRemind => 'ذكّرني بهذه الرسالة';
+
+  @override
+  String get messageActionTeamNote => 'حفظ كملاحظة للفريق';
+
+  @override
+  String get messageActionCopyCaption => 'نسخ التعليق';
+
+  @override
+  String get messageActionDelivery => 'حالة الإرسال';
+
+  @override
+  String get messageActionTryAgain => 'حاول مرة أخرى';
+
+  @override
+  String get messageActionEditAgain => 'عدّل وأرسل من جديد';
+
+  @override
+  String get messageActionDelete => 'حذف';
+
+  @override
+  String messageNotSentAt(String time) {
+    return 'لم تُرسل، $time';
+  }
+
+  @override
+  String get messageNotSentWhy => 'لم تُرسل هذه الرسالة.';
+
+  @override
+  String messageNotSentWhyName(String name) {
+    return 'لم تُرسل هذه الرسالة. لم تصل إلى $name.';
+  }
+
+  @override
+  String get messageClosedTitle => 'الردود والتفاعلات مغلقة';
+
+  @override
+  String get messageClosedBody =>
+      'مرّ أكثر من 24 ساعة على آخر رسالة من هذا العميل. تُفتح من جديد عندما يكتب العميل.';
+
+  @override
+  String messageClosedBodyName(String name) {
+    return 'مرّ أكثر من 24 ساعة على آخر رسالة من $name. تُفتح من جديد عند وصول رسالة من $name.';
+  }
 }

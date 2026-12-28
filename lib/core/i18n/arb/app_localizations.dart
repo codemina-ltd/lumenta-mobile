@@ -3378,6 +3378,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'High priority'**
   String get reminderPriorityHigh;
+
+  /// No description provided for @messageActionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message actions'**
+  String get messageActionsTitle;
+
+  /// No description provided for @messageActionsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get messageActionsClose;
+
+  /// No description provided for @messageActionsReact.
+  ///
+  /// In en, this message translates to:
+  /// **'React'**
+  String get messageActionsReact;
+
+  /// No description provided for @messageActionRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me about this'**
+  String get messageActionRemind;
+
+  /// No description provided for @messageActionTeamNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a team note'**
+  String get messageActionTeamNote;
+
+  /// No description provided for @messageActionCopyCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy caption'**
+  String get messageActionCopyCaption;
+
+  /// No description provided for @messageActionDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get messageActionDelivery;
+
+  /// No description provided for @messageActionTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get messageActionTryAgain;
+
+  /// No description provided for @messageActionEditAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit and send again'**
+  String get messageActionEditAgain;
+
+  /// No description provided for @messageActionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get messageActionDelete;
+
+  /// No description provided for @messageNotSentAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent, {time}'**
+  String messageNotSentAt(String time);
+
+  /// No description provided for @messageNotSentWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'This message was not sent.'**
+  String get messageNotSentWhy;
+
+  /// No description provided for @messageNotSentWhyName.
+  ///
+  /// In en, this message translates to:
+  /// **'This message was not sent. {name} has not seen it.'**
+  String messageNotSentWhyName(String name);
+
+  /// No description provided for @messageClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies and reactions are closed'**
+  String get messageClosedTitle;
+
+  /// No description provided for @messageClosedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The last message from this client is more than 24 hours old. They open again when the client writes.'**
+  String get messageClosedBody;
+
+  /// No description provided for @messageClosedBodyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} last wrote more than 24 hours ago. They open again when {name} writes.'**
+  String messageClosedBodyName(String name);
 }
 
 class _AppLocalizationsDelegate
