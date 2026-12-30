@@ -108,7 +108,10 @@ class _AuthRefreshInterceptor extends Interceptor {
   static bool _isTenantForbidden(Response<dynamic>? response) {
     final data = response?.data;
     if (data is Map) {
-      return data['errorCode'] == 'TENANT_FORBIDDEN';
+      // TENANT_SIGN_IN_BLOCKED — the workspace was suspended with sign-in
+      // blocked; it is closed to this user the same way.
+      return data['errorCode'] == 'TENANT_FORBIDDEN' ||
+          data['errorCode'] == 'TENANT_SIGN_IN_BLOCKED';
     }
     return false;
   }
